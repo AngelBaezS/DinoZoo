@@ -62,6 +62,10 @@ func register_splash(global_point: Vector3, strength: float = 1.2) -> void:
 		splash.global_position = Vector3(global_point.x, global_position.y, global_point.z)
 		splash.emitting = true
 		splash.finished.connect(splash.queue_free)
+		get_tree().create_timer(maxf(splash.lifetime * 2.5, 2.0)).timeout.connect(func() -> void:
+			if is_instance_valid(splash):
+				splash.queue_free()
+		)
 
 	if get_tree():
 		var park_audio := get_tree().get_first_node_in_group("park_audio_manager")

@@ -1,8 +1,8 @@
 class_name VRHandFoodController
 extends Node3D
 ## Controlador físico de mano VR (Meta Quest 3S Touch Plus).
-## - Botón A/X genera Carne (DinoFood.DIET_MEAT) en la palma.
-## - Botón B/Y genera Pasto (DinoFood.DIET_GRASS) en la palma.
+## - Botón B (mano derecha, "by_button") genera Carne (DinoFood.DIET_MEAT) en la palma.
+## - Botón Y (mano izquierda, "by_button") genera Pasto (DinoFood.DIET_GRASS) en la palma.
 ## - Mantener el Gatillo (trigger >= 0.55) agarra la comida de la palma o del mundo cercano.
 ## - Soltar el Gatillo (trigger <= 0.35) lanza la comida usando la trayectoria, velocidad y látigo de muñeca reales.
 
@@ -107,7 +107,7 @@ func clear_hand_food(free_unthrown: bool = false) -> void:
 func set_simulated_trigger(value: float) -> void:
 	_sim_trigger_override = value
 
-## Simula botón del controlador ("ax_button" = Carne, "by_button" = Pasto)
+## Simula botón del controlador ("by_button": B en mano derecha = Carne, Y en mano izquierda = Pasto)
 func trigger_button_for_test(button_name: String) -> void:
 	_on_controller_button_pressed(button_name)
 
@@ -123,9 +123,9 @@ func get_hover_food() -> DinoFood:
 func _on_controller_button_pressed(button_name: String) -> void:
 	if not is_physics_processing():
 		return
-	if button_name == "ax_button":
+	if hand_side == "right" and button_name == "by_button":
 		spawn_food_at_palm(DinoFood.DIET_MEAT, _get_trigger_value() >= trigger_grab_threshold)
-	elif button_name == "by_button":
+	elif hand_side == "left" and button_name == "by_button":
 		spawn_food_at_palm(DinoFood.DIET_GRASS, _get_trigger_value() >= trigger_grab_threshold)
 
 func spawn_food_at_palm(food_type: String, auto_grab: bool = false) -> DinoFood:
@@ -159,7 +159,10 @@ func spawn_food_at_palm(food_type: String, auto_grab: bool = false) -> DinoFood:
 		return null
 
 	food.food_type = food_type
+	food.is_held = auto_grab
+	food.is_hovering_hand = not auto_grab
 	world_parent.add_child(food)
+	food.global_position = get_grab_world_position()
 
 	if _player and _player.has_method("register_spawned_food"):
 		_player.register_spawned_food(food)

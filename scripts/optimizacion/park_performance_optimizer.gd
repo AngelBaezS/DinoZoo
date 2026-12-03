@@ -116,6 +116,8 @@ func _initialize_optimizations() -> void:
 func register_dynamic_subtree(node: Node) -> void:
 	if not _initialized or not is_instance_valid(node):
 		return
+	if node is RigidBody3D or node is GPUParticles3D or node is CPUParticles3D or node.is_in_group("dino_food"):
+		return
 	if optimize_shadows_and_ranges:
 		_apply_shadow_and_range_optimizations(node)
 	if multimesh_batching_enabled:
@@ -750,10 +752,12 @@ func _merge_single_habitat(hab: Node3D) -> void:
 	hab.add_child(merged_container)
 
 func _is_inside_dynamic_entity(node: Node, stop_node: Node) -> bool:
-	var p: Node = node.get_parent()
-	while p and p != stop_node:
-		if p is CharacterBody3D or p is Skeleton3D or p is RigidBody3D:
+	var p: Node = node
+	while p:
+		if p is CharacterBody3D or p is Skeleton3D or p is RigidBody3D or p.is_in_group("dino_food"):
 			return true
+		if p == stop_node:
+			break
 		p = p.get_parent()
 	return false
 

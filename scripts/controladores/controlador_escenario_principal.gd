@@ -216,6 +216,8 @@ func aplicar_estilo_animado(target_root: Node = null) -> Dictionary:
 func _on_child_entered_tree(node: Node) -> void:
 	if node == _perf_optimizer or node.name == "OptimizedMultiMeshes":
 		return
+	if node is DinoFood or node is RigidBody3D or node is GPUParticles3D or node is CPUParticles3D or node.is_in_group("dino_food"):
+		return
 	if HabitatTerrainCarver.is_habitat_node(node):
 		if auto_recortar_terreno_habitats:
 			call_deferred("recortar_terreno_para_habitats")

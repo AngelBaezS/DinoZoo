@@ -145,15 +145,26 @@ mesh = SubResource("QuadMesh_wrist_bg")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.002)
 pixel_size = 0.0011
 text = "META QUEST 3S - CONTROLES
-[A / X]: Generar Carne en mano
-[B / Y]: Generar Pasto en mano
-[Gatillo (Mantener)]: Agarrar comida
-[Gatillo (Soltar)]: Lanzar con brazo
+[A]: Saltar
+[B]: Generar Carne (mano der.)
+[Y]: Generar Pasto (mano izq.)
+[X (Mantener 5s)]: Volver al inicio
+[Gatillo]: Agarrar y lanzar comida
 [Stick Izq]: Caminar | [Grip/L3]: Correr
-[Stick Der]: Girar | [Grip Der]: Saltar
-[R3]: Volar | [Menu Izq]: Ocultar guía"
+[Stick Der]: Girar | [R3]: Volar
+[Menu Izq]: Ocultar guía"
 font_size = 11
 outline_size = 3
+
+[node name="ResetProgressLabel" type="Label3D" parent="XROrigin3D/LeftHand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, -0.02)
+visible = false
+billboard = 1
+pixel_size = 0.0014
+modulate = Color(1, 0.92, 0.55, 1)
+text = "Volviendo al inicio... 5s"
+font_size = 24
+outline_size = 6
 
 [node name="RightHand" type="XRController3D" parent="XROrigin3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.2, -0.4)

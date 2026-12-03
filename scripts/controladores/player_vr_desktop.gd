@@ -12,7 +12,7 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 @export_group("Movimiento Terrestre")
 @export var walk_speed: float = 8.0
 @export var sprint_speed: float = 16.0
-@export var jump_velocity: float = 8.5
+@export var jump_velocity: float = 10
 @export var acceleration: float = 60.0
 @export var friction: float = 80.0  # Deceleración inmediata al soltar teclas
 @export var gravity: float = 24.0
@@ -48,7 +48,7 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 @export var vr_smooth_turn_speed_deg: float = 135.0
 @export var vr_stick_deadzone: float = 0.20
 @export var vr_grip_sprint_threshold: float = 0.55
-@export var vr_grip_jump_threshold: float = 0.55
+@export var vr_reset_hold_seconds: float = 2.0
 
 ## Nodos
 @onready var xr_origin: XROrigin3D = get_node_or_null("XROrigin3D")
@@ -61,6 +61,7 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 @onready var left_food_ctrl: Node = get_node_or_null("XROrigin3D/LeftHand/FoodController")
 @onready var right_food_ctrl: Node = get_node_or_null("XROrigin3D/RightHand/FoodController")
 @onready var wrist_guide: Node3D = get_node_or_null("XROrigin3D/LeftHand/WristGuide")
+@onready var vr_reset_label: Label3D = get_node_or_null("XROrigin3D/LeftHand/ResetProgressLabel")
 
 ## UI / HUD
 @onready var hud: CanvasLayer = get_node_or_null("HUD")
@@ -102,9 +103,15 @@ var _last_space_press_time: float = -1.0
 var _original_collision_mask: int = 1
 
 ## Estado VR Meta Quest 3S
+var _spawn_position: Vector3 = Vector3.ZERO
+var _spawn_rotation_y: float = 0.0
 var _vr_snap_ready: bool = true
-var _vr_jump_ready: bool = true
 var _vr_sprint_latched: bool = false
+var _vr_jump_queued: bool = false
+var _vr_x_button_down: bool = false
+var _vr_x_hold_timer: float = 0.0
+var _vr_x_reset_triggered: bool = false
+var _vr_x_last_tick_sec: int = 0
 
 ## Pasos del jugador
 var _footstep_player: AudioStreamPlayer = null
@@ -113,6 +120,10 @@ var _footstep_dist: float = 0.0
 
 func _ready() -> void:
 	_original_collision_mask = collision_mask
+	_spawn_position = global_position
+	_spawn_rotation_y = global_rotation.y
+	if vr_reset_label:
+		vr_reset_label.visible = false
 
 	# Asegurar que la cámara de primera persona esté activa
 	if camera:
@@ -223,6 +234,14 @@ func _sync_vr_hand_visibility() -> void:
 			fc.set_active(vr)
 	if wrist_guide:
 		wrist_guide.visible = false
+	if vr_reset_label and not vr:
+		vr_reset_label.visible = false
+	if not vr:
+		_vr_x_button_down = false
+		_vr_x_hold_timer = 0.0
+		_vr_x_reset_triggered = false
+		_vr_x_last_tick_sec = 0
+		_vr_jump_queued = false
 
 ## Permite alternar modo VR en pruebas automatizadas sin visor físico conectado
 func set_vr_active_for_test(active: bool) -> void:
@@ -234,6 +253,8 @@ func set_vr_active_for_test(active: bool) -> void:
 func _setup_vr_controllers() -> void:
 	if left_hand and not left_hand.button_pressed.is_connected(_on_vr_left_button_pressed):
 		left_hand.button_pressed.connect(_on_vr_left_button_pressed)
+	if left_hand and not left_hand.button_released.is_connected(_on_vr_left_button_released):
+		left_hand.button_released.connect(_on_vr_left_button_released)
 	if right_hand and not right_hand.button_pressed.is_connected(_on_vr_right_button_pressed):
 		right_hand.button_pressed.connect(_on_vr_right_button_pressed)
 
@@ -247,6 +268,12 @@ func _on_vr_left_button_pressed(button_name: String) -> void:
 		if wrist_guide:
 			wrist_guide.visible = not wrist_guide.visible
 		_trigger_vr_haptic(left_hand, 0.30, 0.04)
+	elif button_name == "ax_button":
+		_vr_x_button_down = true
+
+func _on_vr_left_button_released(button_name: String) -> void:
+	if button_name == "ax_button":
+		_vr_x_button_down = false
 
 func _on_vr_right_button_pressed(button_name: String) -> void:
 	if not is_vr_active:
@@ -254,6 +281,8 @@ func _on_vr_right_button_pressed(button_name: String) -> void:
 	if button_name == "primary_click":
 		toggle_fly()
 		_trigger_vr_haptic(right_hand, 0.45, 0.06)
+	elif button_name == "ax_button":
+		_vr_jump_queued = true
 
 func _trigger_vr_haptic(controller: XRController3D, amplitude: float, duration: float) -> void:
 	if controller == null or not is_inside_tree():
@@ -513,6 +542,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_vr_active:
 		_process_vr_turning(delta)
+		_process_vr_reset_hold(delta)
 
 	if is_flying:
 		_process_flying_physics(delta)
@@ -597,16 +627,60 @@ func _is_vr_sprinting() -> bool:
 	return false
 
 func _consume_vr_jump_pressed() -> bool:
-	if not is_vr_active or right_hand == null:
+	if not is_vr_active or not _vr_jump_queued:
 		return false
-	var r_grip: float = maxf(right_hand.get_float("grip"), 1.0 if right_hand.is_button_pressed("grip_click") else 0.0)
-	if r_grip >= vr_grip_jump_threshold:
-		if _vr_jump_ready:
-			_vr_jump_ready = false
-			return true
-	elif r_grip <= 0.30:
-		_vr_jump_ready = true
-	return false
+	_vr_jump_queued = false
+	return true
+
+func _process_vr_reset_hold(delta: float) -> void:
+	var x_held: bool = _vr_x_button_down or (left_hand != null and left_hand.is_button_pressed("ax_button"))
+	if x_held:
+		if _vr_x_reset_triggered:
+			return
+		_vr_x_hold_timer += delta
+		var remaining_sec: int = ceili(maxf(0.0, vr_reset_hold_seconds - _vr_x_hold_timer))
+		if vr_reset_label:
+			vr_reset_label.visible = (_vr_x_hold_timer >= 0.25)
+			vr_reset_label.text = "Volviendo al inicio... %ds" % maxi(remaining_sec, 1)
+
+		var elapsed_sec: int = int(floor(_vr_x_hold_timer))
+		if elapsed_sec > _vr_x_last_tick_sec and elapsed_sec < int(ceil(vr_reset_hold_seconds)):
+			_vr_x_last_tick_sec = elapsed_sec
+			_trigger_vr_haptic(left_hand, 0.22 + 0.12 * float(elapsed_sec), 0.04)
+
+		if _vr_x_hold_timer >= vr_reset_hold_seconds:
+			_vr_x_reset_triggered = true
+			if vr_reset_label:
+				vr_reset_label.visible = false
+			reset_to_start()
+			_trigger_vr_haptic(left_hand, 0.85, 0.16)
+			_trigger_vr_haptic(right_hand, 0.85, 0.16)
+	else:
+		_vr_x_hold_timer = 0.0
+		_vr_x_reset_triggered = false
+		_vr_x_last_tick_sec = 0
+		if vr_reset_label and vr_reset_label.visible:
+			vr_reset_label.visible = false
+
+## Reinicia al jugador a la posición inicial del mapa (útil si queda atorado en VR)
+func reset_to_start() -> void:
+	if is_noclip:
+		set_noclip(false)
+	if is_flying:
+		is_flying = false
+		floor_snap_length = 0.55
+	velocity = Vector3.ZERO
+	_vr_jump_queued = false
+
+	var hmd_offset := Vector3.ZERO
+	if is_vr_active and camera:
+		var raw_offset := camera.global_position - global_position
+		raw_offset.y = 0.0
+		hmd_offset = raw_offset.limit_length(3.0)
+
+	global_position = _spawn_position - hmd_offset
+	global_rotation.y = _spawn_rotation_y
+	print("[PlayerVR] Posición reiniciada al inicio.")
 
 func _update_perf_label() -> void:
 	var fps := Engine.get_frames_per_second()
@@ -622,6 +696,7 @@ func _update_perf_label() -> void:
 
 ## Lógica física de vuelo creativo estilo Minecraft
 func _process_flying_physics(delta: float) -> void:
+	_vr_jump_queued = false
 	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT) or _is_vr_sprinting()
 	var current_horiz_speed: float = fly_sprint_speed if is_sprinting else fly_speed
 	var current_vert_speed: float = fly_vertical_sprint_speed if is_sprinting else fly_vertical_speed
@@ -664,10 +739,13 @@ func _process_ground_physics(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	# Salto con Espacio o Gatillo/Agarre derecho (Grip) en VR
-	var wants_jump: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("ui_accept") or _consume_vr_jump_pressed()
+	# Salto con Espacio o botón A en VR
+	var vr_jump: bool = _consume_vr_jump_pressed()
+	var wants_jump: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("ui_accept") or vr_jump
 	if is_on_floor() and wants_jump:
 		velocity.y = jump_velocity
+		if vr_jump:
+			_trigger_vr_haptic(right_hand, 0.30, 0.04)
 
 	# Velocidad objetivo (Sprint con Shift / Grip izq / L3)
 	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT) or _is_vr_sprinting()
