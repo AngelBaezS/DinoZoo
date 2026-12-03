@@ -1,4 +1,8 @@
+@tool
 extends Node3D
+
+const SunkenMarineEnclosure = preload("res://scripts/ambiente/sunken_marine_enclosure.gd")
+const INNER_RAILING_LIMIT := 46.5
 
 @onready var water_surface: WaterManager = get_node_or_null("WaterSurface")
 @onready var dino: DinoSwimmer = get_node_or_null("DinoMosasaurus")
@@ -17,20 +21,29 @@ var _cam_pitch: float = 0.0
 var _is_right_mouse_down: bool = false
 
 # Coordenadas preestablecidas de acceso rápido ([1], [2] y [3])
-# 1. Vista Panorámica Aérea Isométrica del Paddock 100x100
-const PRESET_ISO_POS = Vector3(88.0, 76.0, 88.0)
-const PRESET_ISO_TARGET = Vector3(0.0, 11.0, 0.0)
+# 1. Vista Panorámica Aérea Isométrica del Paddock 100x100 hundido
+const PRESET_ISO_POS = Vector3(88.0, 54.0, 88.0)
+const PRESET_ISO_TARGET = Vector3(0.0, -6.0, 0.0)
 
-# 2. Gran Ventanal de Observación Acuario (+X = 49.6m, Z = 0)
-const PRESET_AQUARIUM_POS = Vector3(58.0, 11.0, 0.0)
-const PRESET_AQUARIUM_TARGET = Vector3(0.0, 11.0, 0.0)
+# 2. Vista Lateral sobre el Borde Este del Estanque
+const PRESET_AQUARIUM_POS = Vector3(46.0, 4.0, 0.0)
+const PRESET_AQUARIUM_TARGET = Vector3(0.0, -7.0, 0.0)
 
-# 3. Pasarela Superior / Catwalk junto a la grúa de alimentación
-const PRESET_CATWALK_POS = Vector3(-42.0, 24.5, 38.0)
-const PRESET_CATWALK_TARGET = Vector3(0.0, 14.0, 0.0)
+# 3. Pasarela Superior junto a la grúa de alimentación
+const PRESET_CATWALK_POS = Vector3(-42.0, 3.0, 38.0)
+const PRESET_CATWALK_TARGET = Vector3(0.0, -7.0, 0.0)
 
 func _ready() -> void:
-	_setup_enclosure_collisions()
+	var enclosure := _get_enclosure_node()
+	SunkenMarineEnclosure.prepare_sunken_enclosure(enclosure, INNER_RAILING_LIMIT)
+
+	if Engine.is_editor_hint():
+		set_process(false)
+		set_process_unhandled_input(false)
+		set_process_input(false)
+		return
+
+	SunkenMarineEnclosure.setup_sunken_collisions(enclosure)
 	_setup_aquatic_visuals()
 
 	# Si no hay cámara o si este hábitat está instanciado dentro de otra escena (ej. escenario principal),
@@ -49,6 +62,12 @@ func _ready() -> void:
 	_set_camera_view(PRESET_ISO_POS, PRESET_ISO_TARGET)
 	_update_cam_label("Modo Sandbox Libre (WASD + Espacio/Shift)")
 
+func _get_enclosure_node() -> Node:
+	var enclosure := get_node_or_null("Enclosure")
+	if not enclosure:
+		enclosure = get_node_or_null("PaddockEnclosure")
+	return enclosure
+
 func _setup_aquatic_visuals() -> void:
 	if water_surface:
 		water_surface.apply_palette(
@@ -58,69 +77,6 @@ func _setup_aquatic_visuals() -> void:
 			Color(0.76, 0.98, 1.0),
 			1.25
 		)
-	var enclosure = get_node_or_null("Enclosure")
-	if not enclosure:
-		enclosure = get_node_or_null("PaddockEnclosure")
-	if not enclosure:
-		return
-	var meshes: Array[MeshInstance3D] = []
-	_gather_meshes(enclosure, meshes)
-	for m in meshes:
-		if "Observation_Glass" in m.name:
-			var glass_mat := StandardMaterial3D.new()
-			glass_mat.albedo_color = Color(0.68, 0.92, 0.98, 0.14)
-			glass_mat.roughness = 0.06
-			glass_mat.metallic = 0.05
-			glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-			glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			glass_mat.render_priority = 2
-			m.material_override = glass_mat
-
-func _setup_enclosure_collisions() -> void:
-	var enclosure = get_node_or_null("Enclosure")
-	if not enclosure:
-		enclosure = get_node_or_null("PaddockEnclosure")
-	if not enclosure:
-		return
-
-	var mat_fisico := PhysicsMaterial.new()
-	mat_fisico.friction = 1.0
-	mat_fisico.rough = true
-	mat_fisico.bounce = 0.0
-
-	var solid_prefixes = [
-		"Catwalk_Stairs", 		"Deck", 		"Stair_Ramp", 		"Pit_Floor", "Main_Perimeter_Walls", "Quarry_Rock", "Boulder",
-		"Observation_Glass", "Catwalk", "Foundation", "Interior_Access_Tower",
-		"Containment_Blast_Gate", "Exterior_Buttresses", "Feeding_Jib_Crane",
-		"Entrance_Grating", "Window_Steel_Mullions", "Tower_Railings"
-	]
-	var meshes: Array[MeshInstance3D] = []
-	_gather_meshes(enclosure, meshes)
-	var has_stair_ramp := false
-	for m in meshes:
-		if m.name.begins_with("Stair_Ramp"):
-			has_stair_ramp = true
-			break
-	for m in meshes:
-		if has_stair_ramp and (m.name.begins_with("Deck_Stairs") or m.name.begins_with("Catwalk_Stairs")):
-			continue
-		for prefix in solid_prefixes:
-			if m.name.begins_with(prefix):
-				if m.name.begins_with("Stair_Ramp"):
-					m.visible = false
-					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				m.create_trimesh_collision()
-				for child in m.get_children():
-					if child is StaticBody3D:
-						child.physics_material_override = mat_fisico
-				break
-
-func _gather_meshes(node: Node, result: Array[MeshInstance3D]) -> void:
-	for child in node.get_children():
-		if child is MeshInstance3D:
-			result.append(child)
-		_gather_meshes(child, result)
 
 func _set_camera_view(pos: Vector3, target: Vector3) -> void:
 	if not camera:
@@ -186,7 +142,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				ui_node.visible = not ui_node.visible
 		elif event.keycode == KEY_R:
 			if dino:
-				dino.global_position = Vector3(0.0, 10.0, 0.0)
+				dino.global_position = Vector3(0.0, -11.82, 0.0)
 				dino.velocity = Vector3.ZERO
 				dino.current_state = DinoSwimmer.State.PATROL_WANDER
 
@@ -241,7 +197,7 @@ func _throw_food_at_cursor(screen_pos: Vector2) -> void:
 
 	var ray_origin = camera.project_ray_origin(screen_pos)
 	var ray_dir = camera.project_ray_normal(screen_pos)
-	var water_y = 15.0
+	var water_y = -5.82
 	if water_surface:
 		water_y = water_surface.global_position.y
 

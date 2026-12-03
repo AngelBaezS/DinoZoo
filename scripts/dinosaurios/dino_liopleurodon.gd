@@ -46,8 +46,8 @@ extends CharacterBody3D
 @export var eat_distance: float = 2.6
 
 @export_group("Límites del Estanque / Fosa Profunda")
-@export var pool_bounds_min: Vector3 = Vector3(-16.5, 2.5, -16.5)
-@export var pool_bounds_max: Vector3 = Vector3(16.5, 7.85, 16.5)
+@export var pool_bounds_min: Vector3 = Vector3(-16.5, -9.42, -16.5)
+@export var pool_bounds_max: Vector3 = Vector3(16.5, -4.07, 16.5)
 
 enum State {
 	PATROL_DEPTHS,
@@ -218,7 +218,7 @@ func _physics_process(delta: float) -> void:
 	var max_allowed_y: float = (
 		water_manager.get_water_height_at(Vector2(global_position.x, global_position.z)) - surface_submerged_offset
 		if is_instance_valid(water_manager)
-		else (hab_node.to_global(Vector3(0.0, 7.85, 0.0)).y if hab_node else 7.85)
+		else (hab_node.to_global(Vector3(0.0, -4.07, 0.0)).y if hab_node else -4.07)
 	)
 
 	_sensory_scan_food()

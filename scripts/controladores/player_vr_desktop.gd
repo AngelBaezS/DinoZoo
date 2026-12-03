@@ -64,13 +64,16 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 
 ## UI / HUD
 @onready var hud: CanvasLayer = get_node_or_null("HUD")
-@onready var status_label: Label = get_node_or_null("HUD/MarginContainer/Panel/VBox/Status")
-@onready var speed_label: Label = get_node_or_null("HUD/MarginContainer/Panel/VBox/Ctrl7")
-@onready var perf_label: Label = get_node_or_null("HUD/MarginContainer/Panel/VBox/PerfLabel")
-@onready var crosshair: ColorRect = get_node_or_null("HUD/Crosshair")
-@onready var slot_meat: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarPanel/HotbarVBox/SlotsHBox/SlotMeat")
-@onready var slot_grass: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarPanel/HotbarVBox/SlotsHBox/SlotGrass")
-@onready var throw_hint_label: Label = get_node_or_null("HUD/FoodHotbarAnchor/HotbarPanel/HotbarVBox/ThrowHint")
+@onready var fps_dot: Panel = get_node_or_null("HUD/FPSAnchor/FPSDot")
+@onready var fps_value_label: Label = get_node_or_null("HUD/FPSAnchor/FPSValue")
+@onready var crosshair: Control = get_node_or_null("HUD/Crosshair")
+@onready var slot_meat: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/SlotMeat")
+@onready var slot_grass: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/SlotGrass")
+@onready var key_meat: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/SlotMeat/Row/KeyBadge")
+@onready var key_grass: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/SlotGrass/Row/KeyBadge")
+@onready var throw_action: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/ThrowAction")
+@onready var key_throw: PanelContainer = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/ThrowAction/Row/KeyBadge")
+@onready var throw_hint_label: Label = get_node_or_null("HUD/FoodHotbarAnchor/HotbarRow/ThrowAction/Row/ThrowHint")
 var _perf_timer: float = 0.0
 
 ## Estados
@@ -88,6 +91,10 @@ var _thrown_food_queue: Array[DinoFood] = []
 var _style_meat_active: StyleBoxFlat
 var _style_grass_active: StyleBoxFlat
 var _style_slot_inactive: StyleBoxFlat
+var _style_key_meat: StyleBoxFlat
+var _style_key_grass: StyleBoxFlat
+var _style_key_idle: StyleBoxFlat
+var _style_fps_dot: StyleBoxFlat
 
 ## Detección de doble toque de espacio (Minecraft)
 const DOUBLE_TAP_TIME: float = 0.35
@@ -129,39 +136,52 @@ func _ready() -> void:
 	_setup_vr_controllers()
 	_setup_footstep_audio()
 
-	_update_hud()
-	_update_food_hotbar()
+	_update_perf_label()
+	_update_food_hotbar(false, false)
+
+func _make_pill_style(bg: Color, border: Color, border_w: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.content_margin_left = 12.0
+	s.content_margin_right = 12.0
+	s.content_margin_top = 6.0
+	s.content_margin_bottom = 6.0
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(border_w)
+	s.set_corner_radius_all(18)
+	if border_w > 1:
+		s.shadow_color = Color(0.0, 0.0, 0.0, 0.25)
+		s.shadow_size = 4
+	return s
+
+func _make_key_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.content_margin_left = 6.0
+	s.content_margin_right = 6.0
+	s.content_margin_top = 2.0
+	s.content_margin_bottom = 2.0
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(6)
+	return s
 
 func _init_hotbar_styles() -> void:
-	_style_meat_active = StyleBoxFlat.new()
-	_style_meat_active.content_margin_left = 14.0
-	_style_meat_active.content_margin_right = 14.0
-	_style_meat_active.content_margin_top = 8.0
-	_style_meat_active.content_margin_bottom = 8.0
-	_style_meat_active.bg_color = Color(0.48, 0.13, 0.12, 0.94)
-	_style_meat_active.border_color = Color(1.0, 0.48, 0.35, 1.0)
-	_style_meat_active.set_border_width_all(2)
-	_style_meat_active.set_corner_radius_all(8)
+	_style_meat_active = _make_pill_style(Color(0.95, 0.32, 0.24, 0.20), Color(1.0, 0.52, 0.38, 0.92), 2)
+	_style_grass_active = _make_pill_style(Color(0.24, 0.85, 0.42, 0.20), Color(0.45, 0.96, 0.55, 0.92), 2)
+	_style_slot_inactive = _make_pill_style(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.24), 1)
 
-	_style_grass_active = StyleBoxFlat.new()
-	_style_grass_active.content_margin_left = 14.0
-	_style_grass_active.content_margin_right = 14.0
-	_style_grass_active.content_margin_top = 8.0
-	_style_grass_active.content_margin_bottom = 8.0
-	_style_grass_active.bg_color = Color(0.14, 0.42, 0.16, 0.94)
-	_style_grass_active.border_color = Color(0.45, 0.96, 0.42, 1.0)
-	_style_grass_active.set_border_width_all(2)
-	_style_grass_active.set_corner_radius_all(8)
+	_style_key_meat = _make_key_style(Color(1.0, 0.46, 0.34, 0.32), Color(1.0, 0.62, 0.48, 0.95))
+	_style_key_grass = _make_key_style(Color(0.36, 0.92, 0.52, 0.30), Color(0.52, 1.0, 0.62, 0.95))
+	_style_key_idle = _make_key_style(Color(1.0, 1.0, 1.0, 0.08), Color(1.0, 1.0, 1.0, 0.42))
 
-	_style_slot_inactive = StyleBoxFlat.new()
-	_style_slot_inactive.content_margin_left = 14.0
-	_style_slot_inactive.content_margin_right = 14.0
-	_style_slot_inactive.content_margin_top = 8.0
-	_style_slot_inactive.content_margin_bottom = 8.0
-	_style_slot_inactive.bg_color = Color(0.11, 0.14, 0.19, 0.72)
-	_style_slot_inactive.border_color = Color(0.4, 0.48, 0.58, 0.4)
-	_style_slot_inactive.set_border_width_all(1)
-	_style_slot_inactive.set_corner_radius_all(8)
+	_style_fps_dot = StyleBoxFlat.new()
+	_style_fps_dot.bg_color = Color(0.32, 0.96, 0.58, 1.0)
+	_style_fps_dot.set_corner_radius_all(4)
+	_style_fps_dot.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	_style_fps_dot.shadow_size = 3
+	if fps_dot:
+		fps_dot.add_theme_stylebox_override("panel", _style_fps_dot)
 
 func _init_openxr() -> void:
 	var xr_interface: XRInterface = XRServer.find_interface("OpenXR")
@@ -285,11 +305,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			fly_speed = clamp(fly_speed + 2.0, 6.0, 60.0)
 			fly_sprint_speed = fly_speed * 2.5
-			_update_hud()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			fly_speed = clamp(fly_speed - 2.0, 6.0, 60.0)
 			fly_sprint_speed = fly_speed * 2.5
-			_update_hud()
 
 	# Movimiento de cámara con el mouse cuando está capturado (solo Escritorio)
 	if not is_vr_active and is_mouse_captured and event is InputEventMouseMotion:
@@ -310,7 +328,7 @@ func select_food(food_type: String) -> void:
 		return
 	selected_food_type = food_type
 	_throw_feedback_timer = 0.0
-	_update_food_hotbar()
+	_update_food_hotbar(false, true)
 
 func throw_selected_food() -> DinoFood:
 	if _throw_cd_timer > 0.0:
@@ -361,8 +379,8 @@ func throw_selected_food() -> DinoFood:
 	# Limitar cantidad máxima de comida activa simultánea para cuidar FPS
 	register_spawned_food(food)
 
-	_throw_feedback_timer = 0.85
-	_update_food_hotbar(true)
+	_throw_feedback_timer = 0.65
+	_update_food_hotbar(true, true)
 	return food
 
 ## Registra comida lanzada o generada en la mano, limpiando las más antiguas sin borrar comida agarrada
@@ -391,29 +409,47 @@ func _cleanup_thrown_food_queue() -> void:
 			valid_items.append(item)
 	_thrown_food_queue = valid_items
 
-func _update_food_hotbar(just_threw: bool = false) -> void:
+func _update_food_hotbar(just_threw: bool = false, animate: bool = false) -> void:
 	var is_meat := (selected_food_type == DinoFood.DIET_MEAT)
 	if slot_meat:
 		slot_meat.add_theme_stylebox_override("panel", _style_meat_active if is_meat else _style_slot_inactive)
-		slot_meat.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_meat else Color(0.72, 0.76, 0.82, 0.85)
+		slot_meat.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_meat else Color(1.0, 1.0, 1.0, 0.62)
+	if key_meat:
+		key_meat.add_theme_stylebox_override("panel", _style_key_meat if is_meat else _style_key_idle)
+
 	if slot_grass:
 		slot_grass.add_theme_stylebox_override("panel", _style_grass_active if not is_meat else _style_slot_inactive)
-		slot_grass.modulate = Color(1.0, 1.0, 1.0, 1.0) if not is_meat else Color(0.72, 0.76, 0.82, 0.85)
+		slot_grass.modulate = Color(1.0, 1.0, 1.0, 1.0) if not is_meat else Color(1.0, 1.0, 1.0, 0.62)
+	if key_grass:
+		key_grass.add_theme_stylebox_override("panel", _style_key_grass if not is_meat else _style_key_idle)
 
 	if throw_hint_label:
 		if just_threw:
-			if is_meat:
-				throw_hint_label.text = "🥩 ¡Lanzaste Carne! (Atrae carnívoros)"
-				throw_hint_label.modulate = Color(1.0, 0.72, 0.55)
-			else:
-				throw_hint_label.text = "🌿 ¡Lanzaste Manojo de pasto! (Atrae herbívoros)"
-				throw_hint_label.modulate = Color(0.55, 1.0, 0.58)
+			throw_hint_label.text = "Carne lanzada" if is_meat else "Pasto lanzado"
+			throw_hint_label.modulate = Color(1.0, 0.72, 0.58) if is_meat else Color(0.58, 1.0, 0.65)
 		else:
-			if is_meat:
-				throw_hint_label.text = "Pulsa [F] para lanzar 🥩 Carne (Carnívoros)"
-			else:
-				throw_hint_label.text = "Pulsa [F] para lanzar 🌿 Manojo de pasto (Herbívoros)"
-			throw_hint_label.modulate = Color(0.88, 0.94, 1.0)
+			throw_hint_label.text = "Lanzar carne" if is_meat else "Lanzar pasto"
+			throw_hint_label.modulate = Color(0.96, 0.98, 1.0, 0.94)
+
+	if key_throw:
+		if just_threw:
+			key_throw.add_theme_stylebox_override("panel", _style_key_meat if is_meat else _style_key_grass)
+		else:
+			key_throw.add_theme_stylebox_override("panel", _style_key_idle)
+
+	if animate:
+		if just_threw:
+			_pop_ui_node(throw_action)
+		else:
+			_pop_ui_node(slot_meat if is_meat else slot_grass)
+
+func _pop_ui_node(target: Control) -> void:
+	if not is_instance_valid(target):
+		return
+	target.pivot_offset = target.size * 0.5
+	target.scale = Vector2(1.07, 1.07)
+	var tw := create_tween()
+	tw.tween_property(target, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _capture_mouse() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -435,7 +471,6 @@ func toggle_fly() -> void:
 		if is_noclip:
 			set_noclip(false)
 		print("[PlayerVR] 🚶 Modo Terrestre restaurado.")
-	_update_hud()
 
 ## Alterna modo fantasma (Noclip)
 func toggle_noclip() -> void:
@@ -456,29 +491,11 @@ func set_noclip(active: bool) -> void:
 		if collision_shape:
 			collision_shape.disabled = false
 		print("[PlayerVR] 👻 Modo Fantasma desactivado (Colisiones activas).")
-	_update_hud()
 
 ## Alterna la visibilidad del panel de ayuda HUD
 func toggle_hud() -> void:
 	if hud:
 		hud.visible = not hud.visible
-
-func _update_hud() -> void:
-	if not status_label:
-		return
-
-	if is_noclip:
-		status_label.text = "Modo: 👻 FANTASMA / NOCLIP (%.0f m/s)" % fly_speed
-		status_label.modulate = Color(1.0, 0.85, 0.2)
-	elif is_flying:
-		status_label.text = "Modo: 🕊️ VUELO CREATIVO (%.0f m/s)" % fly_speed
-		status_label.modulate = Color(0.2, 1.0, 0.7)
-	else:
-		status_label.text = "Modo: 🚶 TERRESTRE (Caminando)"
-		status_label.modulate = Color(0.75, 0.85, 0.95)
-
-	if speed_label:
-		speed_label.text = "• Rueda Mouse: Vel. vuelo (%d m/s) | H: HUD" % int(fly_speed)
 
 func _physics_process(delta: float) -> void:
 	if _throw_cd_timer > 0.0:
@@ -592,28 +609,16 @@ func _consume_vr_jump_pressed() -> bool:
 	return false
 
 func _update_perf_label() -> void:
-	if not perf_label:
-		return
-	var fps = Engine.get_frames_per_second()
-	var dinos = get_tree().get_nodes_in_group("dinosaurios")
-	var total_dinos = dinos.size()
-	var active_dinos = 0
-	for d in dinos:
-		if not is_instance_valid(d):
-			continue
-		if d.has_meta("_perf_active"):
-			if d.get_meta("_perf_active"):
-				active_dinos += 1
-		elif d.is_physics_processing():
-			active_dinos += 1
-	var draws = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-	perf_label.text = "⚡ FPS: %d | Dinos: %d/%d activos | DrawCalls: %d" % [fps, active_dinos, total_dinos, draws]
-	if fps >= 55:
-		perf_label.modulate = Color(0.3, 1.0, 0.5)
-	elif fps >= 30:
-		perf_label.modulate = Color(1.0, 0.9, 0.3)
-	else:
-		perf_label.modulate = Color(1.0, 0.4, 0.3)
+	var fps := Engine.get_frames_per_second()
+	if fps_value_label:
+		fps_value_label.text = "%d" % fps
+	if _style_fps_dot:
+		if fps >= 55:
+			_style_fps_dot.bg_color = Color(0.32, 0.96, 0.58, 1.0)
+		elif fps >= 30:
+			_style_fps_dot.bg_color = Color(1.0, 0.82, 0.30, 1.0)
+		else:
+			_style_fps_dot.bg_color = Color(1.0, 0.40, 0.36, 1.0)
 
 ## Lógica física de vuelo creativo estilo Minecraft
 func _process_flying_physics(delta: float) -> void:

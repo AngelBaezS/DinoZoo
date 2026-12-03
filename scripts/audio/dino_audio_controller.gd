@@ -363,6 +363,8 @@ static func _get_or_load_stream(entry: Dictionary) -> AudioStream:
 			if wav.stereo:
 				bps *= 2
 			wav.loop_end = int(wav.data.size() / maxi(bps, 1))
+	elif stream is AudioStreamMP3 and bool(entry.get("loop", false)):
+		(stream as AudioStreamMP3).loop = true
 
 	_stream_cache[full_path] = stream
 	return stream

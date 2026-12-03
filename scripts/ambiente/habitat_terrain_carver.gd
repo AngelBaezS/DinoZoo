@@ -263,6 +263,8 @@ func compute_habitat_obb(habitat: Node3D) -> Dictionary:
 		var mi := child as MeshInstance3D
 		if not is_instance_valid(mi) or not mi.mesh:
 			continue
+		if bool(mi.get_meta("_sunken_hidden", false)):
+			continue
 		if _is_inside_dynamic_node(mi, habitat):
 			continue
 		var ln := mi.name.to_lower()
@@ -280,17 +282,26 @@ func compute_habitat_obb(habitat: Node3D) -> Dictionary:
 				is_base = true
 				break
 
+		var pts_local: Array[Vector3] = []
+		var mesh_max_y := -1e9
 		for x in [ab.position.x, ab.end.x]:
 			for y in [ab.position.y, ab.end.y]:
 				for z in [ab.position.z, ab.end.z]:
 					var p := xf * Vector3(x, y, z)
-					fallback_min = fallback_min.min(p)
-					fallback_max = fallback_max.max(p)
-					found_fallback = true
-					if is_base:
-						base_min = base_min.min(p)
-						base_max = base_max.max(p)
-						found_base = true
+					pts_local.append(p)
+					mesh_max_y = maxf(mesh_max_y, p.y)
+
+		if is_base and "foundation" in ln and mesh_max_y < -2.0:
+			is_base = false
+
+		for p in pts_local:
+			fallback_min = fallback_min.min(p)
+			fallback_max = fallback_max.max(p)
+			found_fallback = true
+			if is_base:
+				base_min = base_min.min(p)
+				base_max = base_max.max(p)
+				found_base = true
 
 	if not found_base and not found_fallback:
 		return {}
@@ -319,6 +330,8 @@ func compute_habitat_physics_obb(habitat: Node3D) -> Dictionary:
 	for child in enclosure_root.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
 		if not is_instance_valid(mi) or not mi.mesh:
+			continue
+		if bool(mi.get_meta("_sunken_hidden", false)):
 			continue
 		if _is_inside_dynamic_node(mi, habitat):
 			continue
@@ -382,11 +395,14 @@ func compute_habitat_physics_obb(habitat: Node3D) -> Dictionary:
 			continue
 
 		# Acotar siempre dentro del perímetro seguro de la malla (margen physics_cutout_inset)
-		# y contraer ligeramente hacia adentro del vaso hundido (0.35m) para evitar esquinas redondeadas
-		var safe_min_x := maxf(tri_min.x + 0.35, mesh_min.x + physics_cutout_inset)
-		var safe_max_x := minf(tri_max.x - 0.35, mesh_max.x - physics_cutout_inset)
-		var safe_min_z := maxf(tri_min.z + 0.35, mesh_min.z + physics_cutout_inset)
-		var safe_max_z := minf(tri_max.z - 0.35, mesh_max.z - physics_cutout_inset)
+		# y contraer ligeramente hacia adentro del vaso hundido (0.35m) para evitar esquinas redondeadas.
+		# Para Pit_Floor (vaso de hormigón rodeado por muros gruesos), usar margen ajustado (0.08m) para no dejar suelo invisible en el borde del agua.
+		var edge_margin := 0.08 if ("pit_floor" in ln) else physics_cutout_inset
+		var tri_margin := 0.08 if ("pit_floor" in ln) else 0.35
+		var safe_min_x := maxf(tri_min.x + tri_margin, mesh_min.x + edge_margin)
+		var safe_max_x := minf(tri_max.x - tri_margin, mesh_max.x - edge_margin)
+		var safe_min_z := maxf(tri_min.z + tri_margin, mesh_min.z + edge_margin)
+		var safe_max_z := minf(tri_max.z - tri_margin, mesh_max.z - edge_margin)
 		if safe_max_x - safe_min_x < 1.0 or safe_max_z - safe_min_z < 1.0:
 			continue
 
@@ -650,7 +666,7 @@ func _carve_terrain_collisions(island_root: Node3D, cutouts: Array[Dictionary]) 
 			continue
 		var parent_ln := body.get_parent().name.to_lower() if body.get_parent() else ""
 		var body_ln := body.name.to_lower()
-		var is_terrain := (parent_ln == "terrain-col" or parent_ln == "terrain" or body_ln == "terrain-col" or parent_ln == "roads")
+		var is_terrain := (parent_ln in CARVABLE_SURFACE_NAMES or body_ln in CARVABLE_SURFACE_NAMES)
 		if not is_terrain:
 			continue
 

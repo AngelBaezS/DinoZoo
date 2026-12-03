@@ -46,9 +46,9 @@ extends CharacterBody3D
 @export var eat_distance: float = 3.5
 
 @export_group("Límites del Estanque / Acuario")
-@export var pool_bounds_min: Vector3 = Vector3(-23.5, 3.2, -23.5)
-@export var pool_bounds_max: Vector3 = Vector3(23.5, 9.35, 23.5)
-@export var surface_y: float = 9.35
+@export var pool_bounds_min: Vector3 = Vector3(-23.5, -12.46, -23.5)
+@export var pool_bounds_max: Vector3 = Vector3(23.5, -6.31, 23.5)
+@export var surface_y: float = -6.31
 
 enum State {
 	PATROL_SWIM,

@@ -15,7 +15,7 @@ extends CharacterBody3D
 @export var water_drag: float = 4.5
 
 # Límite de flotabilidad: evita que suba más de la mitad del cuerpo
-@export var surface_submerged_offset: float = 1.25
+@export var surface_submerged_offset: float = 1
 
 # Color base de fallback (solo si la malla no trae materiales pintados)
 @export var dark_gray_color: Color = Color(0.18, 0.20, 0.23, 1.0)
@@ -43,9 +43,9 @@ extends CharacterBody3D
 @export var vision_angle_deg: float = 130.0  # Cono de visión frontal (apertura total)
 @export var eat_distance: float = 4.5        # Distancia para morder comida
 
-# Límites del estanque para la navegación autónoma (Paddock 100x100 con foso de 87x87m y 13m de profundidad)
-@export var pool_bounds_min: Vector3 = Vector3(-35.0, 5.0, -35.0)
-@export var pool_bounds_max: Vector3 = Vector3(35.0, 14.7, 35.0)
+# Límites del estanque para la navegación autónoma (Paddock 100x100 hundido con foso de 87x87m)
+@export var pool_bounds_min: Vector3 = Vector3(-35.0, -16.82, -35.0)
+@export var pool_bounds_max: Vector3 = Vector3(35.0, -7.12, 35.0)
 
 # Estados del Cerebro
 enum State {
@@ -481,8 +481,8 @@ func _update_brain_state(delta: float, max_allowed_y: float) -> Dictionary:
 		State.CURIOUS_VISITOR:
 			speed = swim_speed * 0.85
 			forward = 0.9
-			# Deslizarse a lo largo del gran ventanal de observación subacuático (+X = 49.6)
-			var glass_local = Vector3(34.0, 9.5, sign(velocity.z + 0.1) * 26.0)
+			# Deslizarse a lo largo del borde Este del estanque (+X)
+			var glass_local = Vector3(34.0, -7.6, sign(velocity.z + 0.1) * 26.0)
 			var glass_target = _to_habitat_global(glass_local)
 			var steer = _steer_towards(glass_target, max_allowed_y)
 			turn = steer.turn * 0.85
@@ -608,7 +608,7 @@ func _process(delta: float) -> void:
 	_time_accum += delta
 
 	# Cota superior real del agua para evitar inclinaciones erróneas
-	var water_y: float = _to_habitat_global(Vector3(0.0, 15.0, 0.0)).y
+	var water_y: float = _to_habitat_global(Vector3(0.0, -5.82, 0.0)).y
 	if water_manager:
 		water_y = water_manager.get_water_height_at(Vector2(global_position.x, global_position.z))
 	var max_allowed_y: float = water_y - surface_submerged_offset

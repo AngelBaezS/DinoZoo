@@ -1,17 +1,17 @@
-﻿{
+{
   "sample_rate": 22050,
   "canales": 1,
   "formato": "WAV PCM 16 bits",
   "especies": {
     "Aquilops": {
       "Aquilo_Alerta": {
-        "archivo": "Aquilops/Aquilo_Alerta.wav",
+        "archivo": "Aquilops/Aquilo_Alerta.mp3",
         "duracion": 4.0,
         "loop": false,
         "categoria": "vocal"
       },
       "Aquilo_Buscar_Comida": {
-        "archivo": "Aquilops/Aquilo_Buscar_Comida.wav",
+        "archivo": "Aquilops/Aquilo_Buscar_Comida.mp3",
         "duracion": 4.0,
         "loop": false,
         "categoria": "olfatear"
@@ -23,13 +23,13 @@
         "categoria": "pasos"
       },
       "Aquilo_Comer": {
-        "archivo": "Aquilops/Aquilo_Comer.wav",
+        "archivo": "Aquilops/Aquilo_Comer.mp3",
         "duracion": 4.0,
         "loop": false,
         "categoria": "comer"
       },
       "Aquilo_Idle_loop": {
-        "archivo": "Aquilops/Aquilo_Idle_loop.wav",
+        "archivo": "Aquilops/Aquilo_Idle_loop.mp3",
         "duracion": 3.0,
         "loop": true,
         "categoria": "idle"
@@ -37,7 +37,7 @@
     },
     "Carnotaurus": {
       "Carno_Buscar_Comida": {
-        "archivo": "Carnotaurus/Carno_Buscar_Comida.wav",
+        "archivo": "Carnotaurus/Carno_Buscar_Comida.mp3",
         "duracion": 4.62,
         "loop": false,
         "categoria": "olfatear"
@@ -49,19 +49,19 @@
         "categoria": "pasos"
       },
       "Carno_Coletear": {
-        "archivo": "Carnotaurus/Carno_Coletear.wav",
+        "archivo": "Carnotaurus/Carno_Coletear.mp3",
         "duracion": 5.04,
         "loop": false,
         "categoria": "accion"
       },
       "Carno_Comer": {
-        "archivo": "Carnotaurus/Carno_Comer.wav",
+        "archivo": "Carnotaurus/Carno_Comer.mp3",
         "duracion": 5.04,
         "loop": false,
         "categoria": "comer"
       },
       "Carno_Idle_loop": {
-        "archivo": "Carnotaurus/Carno_Idle_loop.wav",
+        "archivo": "Carnotaurus/Carno_Idle_loop.mp3",
         "duracion": 4.04,
         "loop": true,
         "categoria": "idle"
@@ -69,31 +69,31 @@
     },
     "Elasmosaurus": {
       "Elasmo_Buscar_Comida": {
-        "archivo": "Elasmosaurus/Elasmo_Buscar_Comida.wav",
+        "archivo": "Elasmosaurus/Elasmo_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
       },
       "Elasmo_Comer": {
-        "archivo": "Elasmosaurus/Elasmo_Comer.wav",
+        "archivo": "Elasmosaurus/Elasmo_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Elasmo_Idle_loop": {
-        "archivo": "Elasmosaurus/Elasmo_Idle_loop.wav",
+        "archivo": "Elasmosaurus/Elasmo_Idle_loop.mp3",
         "duracion": 4.0,
         "loop": true,
         "categoria": "idle"
       },
       "Elasmo_Nadar_loop": {
-        "archivo": "Elasmosaurus/Elasmo_Nadar_loop.wav",
+        "archivo": "Elasmosaurus/Elasmo_Nadar_loop.mp3",
         "duracion": 2.5,
         "loop": true,
         "categoria": "nadar"
       },
       "Elasmo_Respirar": {
-        "archivo": "Elasmosaurus/Elasmo_Respirar.wav",
+        "archivo": "Elasmosaurus/Elasmo_Respirar.mp3",
         "duracion": 6.0,
         "loop": false,
         "categoria": "accion"
@@ -101,7 +101,7 @@
     },
     "Erlikosaurus": {
       "Erliko_Buscar_Comida": {
-        "archivo": "Erlikosaurus/Erliko_Buscar_Comida.wav",
+        "archivo": "Erlikosaurus/Erliko_Buscar_Comida.mp3",
         "duracion": 4.62,
         "loop": false,
         "categoria": "olfatear"
@@ -113,19 +113,19 @@
         "categoria": "pasos"
       },
       "Erliko_Coletear": {
-        "archivo": "Erlikosaurus/Erliko_Coletear.wav",
+        "archivo": "Erlikosaurus/Erliko_Coletear.mp3",
         "duracion": 5.04,
         "loop": false,
         "categoria": "accion"
       },
       "Erliko_Comer": {
-        "archivo": "Erlikosaurus/Erliko_Comer.wav",
+        "archivo": "Erlikosaurus/Erliko_Comer.mp3",
         "duracion": 5.04,
         "loop": false,
         "categoria": "comer"
       },
       "Erliko_Idle_loop": {
-        "archivo": "Erlikosaurus/Erliko_Idle_loop.wav",
+        "archivo": "Erlikosaurus/Erliko_Idle_loop.mp3",
         "duracion": 4.04,
         "loop": true,
         "categoria": "idle"
@@ -133,7 +133,7 @@
     },
     "Espinosaurio": {
       "Espino_Buscar_Comida": {
-        "archivo": "Espinosaurio/Espino_Buscar_Comida.wav",
+        "archivo": "Espinosaurio/Espino_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -145,19 +145,19 @@
         "categoria": "pasos"
       },
       "Espino_Comer": {
-        "archivo": "Espinosaurio/Espino_Comer.wav",
+        "archivo": "Espinosaurio/Espino_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Espino_Idle_loop": {
-        "archivo": "Espinosaurio/Espino_Idle_loop.wav",
+        "archivo": "Espinosaurio/Espino_Idle_loop.mp3",
         "duracion": 4.0,
         "loop": true,
         "categoria": "idle"
       },
       "Espino_Pescar": {
-        "archivo": "Espinosaurio/Espino_Pescar.wav",
+        "archivo": "Espinosaurio/Espino_Pescar.mp3",
         "duracion": 6.0,
         "loop": false,
         "categoria": "accion"
@@ -165,7 +165,7 @@
     },
     "Estegosaurio": {
       "Estego_Buscar_Comida": {
-        "archivo": "Estegosaurio/Estego_Buscar_Comida.wav",
+        "archivo": "Estegosaurio/Estego_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -177,19 +177,19 @@
         "categoria": "pasos"
       },
       "Estego_Coletear": {
-        "archivo": "Estegosaurio/Estego_Coletear.wav",
+        "archivo": "Estegosaurio/Estego_Coletear.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "accion"
       },
       "Estego_Comer": {
-        "archivo": "Estegosaurio/Estego_Comer.wav",
+        "archivo": "Estegosaurio/Estego_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Estego_Idle_loop": {
-        "archivo": "Estegosaurio/Estego_Idle_loop.wav",
+        "archivo": "Estegosaurio/Estego_Idle_loop.mp3",
         "duracion": 4.0,
         "loop": true,
         "categoria": "idle"
@@ -197,7 +197,7 @@
     },
     "Euoplocephalus": {
       "Euoplo_Buscar_Comida": {
-        "archivo": "Euoplocephalus/Euoplo_Buscar_Comida.wav",
+        "archivo": "Euoplocephalus/Euoplo_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -209,25 +209,25 @@
         "categoria": "pasos"
       },
       "Euoplo_Coletear": {
-        "archivo": "Euoplocephalus/Euoplo_Coletear.wav",
+        "archivo": "Euoplocephalus/Euoplo_Coletear.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "accion"
       },
       "Euoplo_Comer": {
-        "archivo": "Euoplocephalus/Euoplo_Comer.wav",
+        "archivo": "Euoplocephalus/Euoplo_Comer.mp3",
         "duracion": 5.42,
         "loop": false,
         "categoria": "comer"
       },
       "Euoplo_Idle_loop": {
-        "archivo": "Euoplocephalus/Euoplo_Idle_loop.wav",
+        "archivo": "Euoplocephalus/Euoplo_Idle_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
       },
       "amenaza_coletazo": {
-        "archivo": "Euoplocephalus/amenaza_coletazo.wav",
+        "archivo": "Euoplocephalus/amenaza_coletazo.mp3",
         "duracion": 7.5,
         "loop": false,
         "categoria": "accion"
@@ -235,31 +235,31 @@
     },
     "Liopleurodon": {
       "Lio_Buscar_Comida": {
-        "archivo": "Liopleurodon/Lio_Buscar_Comida.wav",
+        "archivo": "Liopleurodon/Lio_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
       },
       "Lio_Comer": {
-        "archivo": "Liopleurodon/Lio_Comer.wav",
+        "archivo": "Liopleurodon/Lio_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Lio_Embestida": {
-        "archivo": "Liopleurodon/Lio_Embestida.wav",
+        "archivo": "Liopleurodon/Lio_Embestida.mp3",
         "duracion": 4.0,
         "loop": false,
         "categoria": "accion"
       },
       "Lio_Idle_loop": {
-        "archivo": "Liopleurodon/Lio_Idle_loop.wav",
+        "archivo": "Liopleurodon/Lio_Idle_loop.mp3",
         "duracion": 4.0,
         "loop": true,
         "categoria": "idle"
       },
       "Lio_Nadar_loop": {
-        "archivo": "Liopleurodon/Lio_Nadar_loop.wav",
+        "archivo": "Liopleurodon/Lio_Nadar_loop.mp3",
         "duracion": 2.0,
         "loop": true,
         "categoria": "nadar"
@@ -267,31 +267,31 @@
     },
     "Mosasaurus": {
       "Mosa_Buscar_Comida": {
-        "archivo": "Mosasaurus/Mosa_Buscar_Comida.wav",
+        "archivo": "Mosasaurus/Mosa_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
       },
       "Mosa_Comer": {
-        "archivo": "Mosasaurus/Mosa_Comer.wav",
+        "archivo": "Mosasaurus/Mosa_Comer.mp3",
         "duracion": 5.42,
         "loop": false,
         "categoria": "comer"
       },
       "Mosa_Idle_loop": {
-        "archivo": "Mosasaurus/Mosa_Idle_loop.wav",
+        "archivo": "Mosasaurus/Mosa_Idle_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
       },
       "Mosa_Nadar_loop": {
-        "archivo": "Mosasaurus/Mosa_Nadar_loop.wav",
+        "archivo": "Mosasaurus/Mosa_Nadar_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "nadar"
       },
       "Mosa_Salto": {
-        "archivo": "Mosasaurus/Mosa_Salto.wav",
+        "archivo": "Mosasaurus/Mosa_Salto.mp3",
         "duracion": 5.83,
         "loop": false,
         "categoria": "accion"
@@ -299,13 +299,13 @@
     },
     "Pachycephalosaurus": {
       "Pachy_Buscar_Comida": {
-        "archivo": "Pachycephalosaurus/Pachy_Buscar_Comida.wav",
+        "archivo": "Pachycephalosaurus/Pachy_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
       },
       "Pachy_Cabezazo": {
-        "archivo": "Pachycephalosaurus/Pachy_Cabezazo.wav",
+        "archivo": "Pachycephalosaurus/Pachy_Cabezazo.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "accion"
@@ -317,13 +317,13 @@
         "categoria": "pasos"
       },
       "Pachy_Comer": {
-        "archivo": "Pachycephalosaurus/Pachy_Comer.wav",
+        "archivo": "Pachycephalosaurus/Pachy_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Pachy_Idle_loop": {
-        "archivo": "Pachycephalosaurus/Pachy_Idle_loop.wav",
+        "archivo": "Pachycephalosaurus/Pachy_Idle_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
@@ -331,7 +331,7 @@
     },
     "Quetzalcoatlus": {
       "Quetzal_Buscar_Comida": {
-        "archivo": "Quetzalcoatlus/Quetzal_Buscar_Comida.wav",
+        "archivo": "Quetzalcoatlus/Quetzal_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -343,19 +343,19 @@
         "categoria": "pasos"
       },
       "Quetzal_Comer": {
-        "archivo": "Quetzalcoatlus/Quetzal_Comer.wav",
+        "archivo": "Quetzalcoatlus/Quetzal_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Quetzal_Idle_loop": {
-        "archivo": "Quetzalcoatlus/Quetzal_Idle_loop.wav",
+        "archivo": "Quetzalcoatlus/Quetzal_Idle_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
       },
       "Quetzal_Volar_loop": {
-        "archivo": "Quetzalcoatlus/Quetzal_Volar_loop.wav",
+        "archivo": "Quetzalcoatlus/Quetzal_Volar_loop.mp3",
         "duracion": 2.5,
         "loop": true,
         "categoria": "volar"
@@ -363,7 +363,7 @@
     },
     "T-rex": {
       "TRex_Buscar_Comida": {
-        "archivo": "T-rex/TRex_Buscar_Comida.wav",
+        "archivo": "T-rex/TRex_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -375,31 +375,31 @@
         "categoria": "pasos"
       },
       "TRex_Caminar_Correr_Tomar": {
-        "archivo": "T-rex/TRex_Caminar_Correr_Tomar.wav",
+        "archivo": "T-rex/TRex_Caminar_Correr_Tomar.mp3",
         "duracion": 8.33,
         "loop": false,
         "categoria": "accion"
       },
       "TRex_Comer": {
-        "archivo": "T-rex/TRex_Comer.wav",
+        "archivo": "T-rex/TRex_Comer.mp3",
         "duracion": 5.42,
         "loop": false,
         "categoria": "comer"
       },
       "TRex_Idle": {
-        "archivo": "T-rex/TRex_Idle.wav",
+        "archivo": "T-rex/TRex_Idle.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
       },
       "TRex_Rugir": {
-        "archivo": "T-rex/TRex_Rugir.wav",
+        "archivo": "T-rex/TRex_Rugir.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "vocal"
       },
       "TRex_Correr_Loop": {
-        "archivo": "T-rex/TRex_Correr_Loop.wav",
+        "archivo": "T-rex/TRex_Correr_Loop.mp3",
         "duracion": 1.4,
         "loop": true,
         "categoria": "correr"
@@ -413,25 +413,25 @@
         "categoria": "pasos"
       },
       "comer": {
-        "archivo": "Titanosaurus/comer.wav",
+        "archivo": "Titanosaurus/comer.mp3",
         "duracion": 7.5,
         "loop": false,
         "categoria": "comer"
       },
       "identificar_comida": {
-        "archivo": "Titanosaurus/identificar_comida.wav",
+        "archivo": "Titanosaurus/identificar_comida.mp3",
         "duracion": 6.67,
         "loop": false,
         "categoria": "olfatear"
       },
       "idle_loop": {
-        "archivo": "Titanosaurus/idle_loop.wav",
+        "archivo": "Titanosaurus/idle_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
       },
       "llamado": {
-        "archivo": "Titanosaurus/llamado.wav",
+        "archivo": "Titanosaurus/llamado.mp3",
         "duracion": 6.67,
         "loop": false,
         "categoria": "vocal"
@@ -439,7 +439,7 @@
     },
     "Triceratops": {
       "Tri_Buscar_Comida": {
-        "archivo": "Triceratops/Tri_Buscar_Comida.wav",
+        "archivo": "Triceratops/Tri_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -451,19 +451,19 @@
         "categoria": "pasos"
       },
       "Tri_Comer": {
-        "archivo": "Triceratops/Tri_Comer.wav",
+        "archivo": "Triceratops/Tri_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Tri_Cornada": {
-        "archivo": "Triceratops/Tri_Cornada.wav",
+        "archivo": "Triceratops/Tri_Cornada.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "accion"
       },
       "Tri_Idle_loop": {
-        "archivo": "Triceratops/Tri_Idle_loop.wav",
+        "archivo": "Triceratops/Tri_Idle_loop.mp3",
         "duracion": 3.33,
         "loop": true,
         "categoria": "idle"
@@ -471,7 +471,7 @@
     },
     "Velociraptor": {
       "Veloci_Buscar_Comida": {
-        "archivo": "Velociraptor/Veloci_Buscar_Comida.wav",
+        "archivo": "Velociraptor/Veloci_Buscar_Comida.mp3",
         "duracion": 4.58,
         "loop": false,
         "categoria": "olfatear"
@@ -483,19 +483,19 @@
         "categoria": "pasos"
       },
       "Veloci_Comer": {
-        "archivo": "Velociraptor/Veloci_Comer.wav",
+        "archivo": "Velociraptor/Veloci_Comer.mp3",
         "duracion": 5.0,
         "loop": false,
         "categoria": "comer"
       },
       "Veloci_Correr_loop": {
-        "archivo": "Velociraptor/Veloci_Correr_loop.wav",
+        "archivo": "Velociraptor/Veloci_Correr_loop.mp3",
         "duracion": 0.67,
         "loop": true,
         "categoria": "correr"
       },
       "Veloci_Idle_loop": {
-        "archivo": "Velociraptor/Veloci_Idle_loop.wav",
+        "archivo": "Velociraptor/Veloci_Idle_loop.mp3",
         "duracion": 3.0,
         "loop": true,
         "categoria": "idle"
