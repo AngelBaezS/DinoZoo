@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://83gpbchls1ps"
 path.s3tc="res://.godot/imported/cartel_triceratops.png-9b9b84849f7ae17a9ccde224d534595e.s3tc.ctex"
+path.etc2="res://.godot/imported/cartel_triceratops.png-9b9b84849f7ae17a9ccde224d534595e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/carteles/placas/cartel_triceratops.png"
-dest_files=["res://.godot/imported/cartel_triceratops.png-9b9b84849f7ae17a9ccde224d534595e.s3tc.ctex"]
+dest_files=["res://.godot/imported/cartel_triceratops.png-9b9b84849f7ae17a9ccde224d534595e.s3tc.ctex", "res://.godot/imported/cartel_triceratops.png-9b9b84849f7ae17a9ccde224d534595e.etc2.ctex"]
 
 [params]
 

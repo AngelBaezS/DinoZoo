@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm3jecve4rql7"
 path.s3tc="res://.godot/imported/cartel_aquilops.png-760ac95365a81264d632e1401b9b0100.s3tc.ctex"
+path.etc2="res://.godot/imported/cartel_aquilops.png-760ac95365a81264d632e1401b9b0100.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/carteles/placas/cartel_aquilops.png"
-dest_files=["res://.godot/imported/cartel_aquilops.png-760ac95365a81264d632e1401b9b0100.s3tc.ctex"]
+dest_files=["res://.godot/imported/cartel_aquilops.png-760ac95365a81264d632e1401b9b0100.s3tc.ctex", "res://.godot/imported/cartel_aquilops.png-760ac95365a81264d632e1401b9b0100.etc2.ctex"]
 
 [params]
 

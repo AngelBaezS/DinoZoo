@@ -33,8 +33,8 @@ shader_parameter/sync_time = -1.0
 [sub_resource type="PlaneMesh" id="PlaneMesh_water"]
 material = SubResource("ShaderMaterial_water")
 size = Vector2(99, 99)
-subdivide_width = 56
-subdivide_depth = 56
+subdivide_width = 32
+subdivide_depth = 32
 
 [node name="WaterSurface" type="MeshInstance3D"]
 cast_shadow = 0

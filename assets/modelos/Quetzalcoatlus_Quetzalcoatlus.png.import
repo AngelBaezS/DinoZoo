@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://btkgp38q7y1d6"
 path.s3tc="res://.godot/imported/Quetzalcoatlus_Quetzalcoatlus.png-e911f8a81a57645046c67c8a7f26b976.s3tc.ctex"
+path.etc2="res://.godot/imported/Quetzalcoatlus_Quetzalcoatlus.png-e911f8a81a57645046c67c8a7f26b976.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/Quetzalcoatlus_Quetzalcoatlus.png"
-dest_files=["res://.godot/imported/Quetzalcoatlus_Quetzalcoatlus.png-e911f8a81a57645046c67c8a7f26b976.s3tc.ctex"]
+dest_files=["res://.godot/imported/Quetzalcoatlus_Quetzalcoatlus.png-e911f8a81a57645046c67c8a7f26b976.s3tc.ctex", "res://.godot/imported/Quetzalcoatlus_Quetzalcoatlus.png-e911f8a81a57645046c67c8a7f26b976.etc2.ctex"]
 
 [params]
 

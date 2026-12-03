@@ -51,11 +51,16 @@ import/blender/enabled=false
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=3
 lights_and_shadows/directional_shadow/size=1024
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
-anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/msaa_3d=2
 
 [xr]
 
 openxr/enabled=true
+openxr/foveation_level=1
+openxr/foveation_dynamic=true
+openxr/submit_depth_buffer=true
 shaders/enabled=true

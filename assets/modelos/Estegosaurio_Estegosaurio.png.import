@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6yfmikjp8j71"
 path.s3tc="res://.godot/imported/Estegosaurio_Estegosaurio.png-9b68392eb7c1357563b395c66d092b2b.s3tc.ctex"
+path.etc2="res://.godot/imported/Estegosaurio_Estegosaurio.png-9b68392eb7c1357563b395c66d092b2b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/Estegosaurio_Estegosaurio.png"
-dest_files=["res://.godot/imported/Estegosaurio_Estegosaurio.png-9b68392eb7c1357563b395c66d092b2b.s3tc.ctex"]
+dest_files=["res://.godot/imported/Estegosaurio_Estegosaurio.png-9b68392eb7c1357563b395c66d092b2b.s3tc.ctex", "res://.godot/imported/Estegosaurio_Estegosaurio.png-9b68392eb7c1357563b395c66d092b2b.etc2.ctex"]
 
 [params]
 

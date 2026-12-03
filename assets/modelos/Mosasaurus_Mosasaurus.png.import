@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmwrk0t1cgwon"
 path.s3tc="res://.godot/imported/Mosasaurus_Mosasaurus.png-d565a77d2c02b6de8dbddaf9fb699072.s3tc.ctex"
+path.etc2="res://.godot/imported/Mosasaurus_Mosasaurus.png-d565a77d2c02b6de8dbddaf9fb699072.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/Mosasaurus_Mosasaurus.png"
-dest_files=["res://.godot/imported/Mosasaurus_Mosasaurus.png-d565a77d2c02b6de8dbddaf9fb699072.s3tc.ctex"]
+dest_files=["res://.godot/imported/Mosasaurus_Mosasaurus.png-d565a77d2c02b6de8dbddaf9fb699072.s3tc.ctex", "res://.godot/imported/Mosasaurus_Mosasaurus.png-d565a77d2c02b6de8dbddaf9fb699072.etc2.ctex"]
 
 [params]
 

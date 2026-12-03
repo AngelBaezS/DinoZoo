@@ -49,6 +49,7 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 @export var vr_stick_deadzone: float = 0.20
 @export var vr_grip_sprint_threshold: float = 0.55
 @export var vr_reset_hold_seconds: float = 2.0
+@export_range(0.8, 1.5, 0.05) var vr_render_scale: float = 1.25
 
 ## Nodos
 @onready var xr_origin: XROrigin3D = get_node_or_null("XROrigin3D")
@@ -197,6 +198,9 @@ func _init_hotbar_styles() -> void:
 func _init_openxr() -> void:
 	var xr_interface: XRInterface = XRServer.find_interface("OpenXR")
 	if xr_interface:
+		var oxr: OpenXRInterface = xr_interface as OpenXRInterface
+		if oxr:
+			oxr.render_target_size_multiplier = clampf(vr_render_scale, 0.8, 1.5)
 		var initialized: bool = xr_interface.is_initialized()
 		if not initialized:
 			initialized = xr_interface.initialize()
@@ -204,6 +208,12 @@ func _init_openxr() -> void:
 			is_vr_active = true
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			get_viewport().use_xr = true
+			get_viewport().msaa_3d = Viewport.MSAA_4X
+			if oxr:
+				oxr.render_target_size_multiplier = clampf(vr_render_scale, 0.8, 1.5)
+				var rates: Array = oxr.get_available_display_refresh_rates()
+				if rates.has(72.0):
+					oxr.set_display_refresh_rate(72.0)
 			if camera:
 				# En OpenXR el visor HMD posiciona y rota la cámara dentro de XROrigin3D
 				camera.position = Vector3.ZERO

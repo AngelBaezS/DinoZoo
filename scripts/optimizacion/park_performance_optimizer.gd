@@ -17,12 +17,12 @@ extends Node
 
 @export_group("Culling de Dinosaurios")
 @export var dino_culling_enabled: bool = true
-@export var dino_cull_distance: float = 88.0
-@export var colossal_cull_distance: float = 125.0
-@export var shadow_cull_distance: float = 48.0
+@export var dino_cull_distance: float = 72.0
+@export var colossal_cull_distance: float = 108.0
+@export var shadow_cull_distance: float = 42.0
 @export var near_always_active_dist: float = 34.0
 @export var cull_hysteresis: float = 8.0
-@export var update_interval: float = 0.10
+@export var update_interval: float = 0.14
 
 @export_group("MultiMesh GPU Instancing (Chunks & LOD)")
 @export var multimesh_batching_enabled: bool = true
@@ -30,15 +30,15 @@ extends Node
 @export var island_lod0_chunk_size: float = 280.0
 @export var island_lod1_chunk_size: float = 420.0
 @export var habitat_chunk_size: float = 130.0
-@export var tree_lod_switch_distance: float = 245.0
+@export var tree_lod_switch_distance: float = 155.0
 @export var merge_habitat_static_meshes: bool = true
 
 @export_group("Sombras y Distancia de Detalles")
 @export var optimize_shadows_and_ranges: bool = true
-@export var small_prop_visibility_range: float = 100.0
-@export var habitat_prop_visibility_range: float = 175.0
-@export var habitat_tree_visibility_range: float = 225.0
-@export var island_forest_visibility_range: float = 1350.0
+@export var small_prop_visibility_range: float = 75.0
+@export var habitat_prop_visibility_range: float = 135.0
+@export var habitat_tree_visibility_range: float = 180.0
+@export var island_forest_visibility_range: float = 660.0
 
 enum DinoState { UNSET, ACTIVE_SHADOWS, ACTIVE_NO_SHADOWS, CULLED }
 
@@ -95,6 +95,15 @@ func _initialize_optimizations() -> void:
 	var scene_root := get_parent()
 	if not scene_root:
 		return
+
+	var xr_iface := XRServer.find_interface("OpenXR")
+	var is_mobile_vr := OS.has_feature("android") or (xr_iface != null and xr_iface.is_initialized())
+	if is_mobile_vr:
+		dino_cull_distance = minf(dino_cull_distance, 64.0)
+		colossal_cull_distance = minf(colossal_cull_distance, 95.0)
+		shadow_cull_distance = minf(shadow_cull_distance, 36.0)
+		small_prop_visibility_range = minf(small_prop_visibility_range, 60.0)
+		tree_lod_switch_distance = minf(tree_lod_switch_distance, 130.0)
 
 	if optimize_shadows_and_ranges:
 		_apply_shadow_and_range_optimizations(scene_root)

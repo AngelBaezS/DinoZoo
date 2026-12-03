@@ -43,8 +43,8 @@ fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.64, 0.82, 0.88, 1)
 fog_density = 0.2
-fog_depth_begin = 210.0
-fog_depth_end = 1420.0
+fog_depth_begin = 160.0
+fog_depth_end = 620.0
 
 [node name="EscenarioPrincipal" type="Node3D" unique_id=77149248]
 script = ExtResource("1_main_script")
@@ -63,12 +63,10 @@ shadow_enabled = true
 shadow_bias = 0.08
 shadow_normal_bias = 1.6
 shadow_blur = 1.4
-directional_shadow_split_1 = 0.14
-directional_shadow_split_2 = 0.36
-directional_shadow_split_3 = 0.68
-directional_shadow_blend_splits = true
-directional_shadow_fade_start = 0.84
-directional_shadow_max_distance = 360.0
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.28
+directional_shadow_fade_start = 0.78
+directional_shadow_max_distance = 90.0
 
 [node name="Escenario2km" parent="." unique_id=1289573708 instance=ExtResource("2_escenario_glb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8396721, 3.8146973e-06, 0.5090027)

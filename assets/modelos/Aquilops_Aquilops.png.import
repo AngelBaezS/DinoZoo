@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://kj2qhrbxwqyb"
 path.s3tc="res://.godot/imported/Aquilops_Aquilops.png-6c63bb4cd17efe319536ac33b866603c.s3tc.ctex"
+path.etc2="res://.godot/imported/Aquilops_Aquilops.png-6c63bb4cd17efe319536ac33b866603c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/Aquilops_Aquilops.png"
-dest_files=["res://.godot/imported/Aquilops_Aquilops.png-6c63bb4cd17efe319536ac33b866603c.s3tc.ctex"]
+dest_files=["res://.godot/imported/Aquilops_Aquilops.png-6c63bb4cd17efe319536ac33b866603c.s3tc.ctex", "res://.godot/imported/Aquilops_Aquilops.png-6c63bb4cd17efe319536ac33b866603c.etc2.ctex"]
 
 [params]
 

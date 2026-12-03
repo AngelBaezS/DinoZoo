@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgbyhednqncje"
 path.s3tc="res://.godot/imported/Erlikosaurus_Erlikosaurus.png-e46d576ade92c58c853b9728a522f5fa.s3tc.ctex"
+path.etc2="res://.godot/imported/Erlikosaurus_Erlikosaurus.png-e46d576ade92c58c853b9728a522f5fa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/Erlikosaurus_Erlikosaurus.png"
-dest_files=["res://.godot/imported/Erlikosaurus_Erlikosaurus.png-e46d576ade92c58c853b9728a522f5fa.s3tc.ctex"]
+dest_files=["res://.godot/imported/Erlikosaurus_Erlikosaurus.png-e46d576ade92c58c853b9728a522f5fa.s3tc.ctex", "res://.godot/imported/Erlikosaurus_Erlikosaurus.png-e46d576ade92c58c853b9728a522f5fa.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq6uwbgliaur8"
 path.s3tc="res://.godot/imported/cartel_pachycephalosaurus.png-93bc2abbe15b08e902abba8e6b48d658.s3tc.ctex"
+path.etc2="res://.godot/imported/cartel_pachycephalosaurus.png-93bc2abbe15b08e902abba8e6b48d658.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/carteles/placas/cartel_pachycephalosaurus.png"
-dest_files=["res://.godot/imported/cartel_pachycephalosaurus.png-93bc2abbe15b08e902abba8e6b48d658.s3tc.ctex"]
+dest_files=["res://.godot/imported/cartel_pachycephalosaurus.png-93bc2abbe15b08e902abba8e6b48d658.s3tc.ctex", "res://.godot/imported/cartel_pachycephalosaurus.png-93bc2abbe15b08e902abba8e6b48d658.etc2.ctex"]
 
 [params]
 

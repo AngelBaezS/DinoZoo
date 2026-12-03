@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://uxba3oa5eopd"
 path.s3tc="res://.godot/imported/cartel_quetzalcoatlus.png-ab1d3f898d81da38c814266c9e202463.s3tc.ctex"
+path.etc2="res://.godot/imported/cartel_quetzalcoatlus.png-ab1d3f898d81da38c814266c9e202463.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/carteles/placas/cartel_quetzalcoatlus.png"
-dest_files=["res://.godot/imported/cartel_quetzalcoatlus.png-ab1d3f898d81da38c814266c9e202463.s3tc.ctex"]
+dest_files=["res://.godot/imported/cartel_quetzalcoatlus.png-ab1d3f898d81da38c814266c9e202463.s3tc.ctex", "res://.godot/imported/cartel_quetzalcoatlus.png-ab1d3f898d81da38c814266c9e202463.etc2.ctex"]
 
 [params]
 

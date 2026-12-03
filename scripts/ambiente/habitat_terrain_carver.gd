@@ -712,6 +712,20 @@ func _carve_terrain_collisions(island_root: Node3D, cutouts: Array[Dictionary]) 
 
 
 func _filter_and_clip_faces(orig_faces: PackedVector3Array, to_world: Transform3D, to_local: Transform3D, cutouts: Array[Dictionary]) -> PackedVector3Array:
+	var u_min_x := 1e9
+	var u_max_x := -1e9
+	var u_min_z := 1e9
+	var u_max_z := -1e9
+	var u_min_y := 1e9
+	var u_max_y := -1e9
+	for c in cutouts:
+		u_min_x = minf(u_min_x, c["world_min_x"])
+		u_max_x = maxf(u_max_x, c["world_max_x"])
+		u_min_z = minf(u_min_z, c["world_min_z"])
+		u_max_z = maxf(u_max_z, c["world_max_z"])
+		u_min_y = minf(u_min_y, c["min_y"])
+		u_max_y = maxf(u_max_y, c["max_y"])
+
 	var out := PackedVector3Array()
 	var n := orig_faces.size()
 	var i := 0
@@ -721,13 +735,28 @@ func _filter_and_clip_faces(orig_faces: PackedVector3Array, to_world: Transform3
 		var w2 := to_world * orig_faces[i + 2]
 		i += 3
 
-		# Descarte AABB ultra rápido contra la unión de los OBBs
+		# Descarte AABB ultra rápido contra la unión global de todos los OBBs
 		var t_min_x := minf(w0.x, minf(w1.x, w2.x))
 		var t_max_x := maxf(w0.x, maxf(w1.x, w2.x))
+		if t_max_x < u_min_x or t_min_x > u_max_x:
+			out.append(orig_faces[i - 3])
+			out.append(orig_faces[i - 2])
+			out.append(orig_faces[i - 1])
+			continue
 		var t_min_z := minf(w0.z, minf(w1.z, w2.z))
 		var t_max_z := maxf(w0.z, maxf(w1.z, w2.z))
+		if t_max_z < u_min_z or t_min_z > u_max_z:
+			out.append(orig_faces[i - 3])
+			out.append(orig_faces[i - 2])
+			out.append(orig_faces[i - 1])
+			continue
 		var t_min_y := minf(w0.y, minf(w1.y, w2.y))
 		var t_max_y := maxf(w0.y, maxf(w1.y, w2.y))
+		if t_max_y < u_min_y or t_min_y > u_max_y:
+			out.append(orig_faces[i - 3])
+			out.append(orig_faces[i - 2])
+			out.append(orig_faces[i - 1])
+			continue
 
 		var active_obbs: Array[Dictionary] = []
 		for c in cutouts:

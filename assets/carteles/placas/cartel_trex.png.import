@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chmmlraft1rrk"
 path.s3tc="res://.godot/imported/cartel_trex.png-d1e94c9cc7de71f67423fe4f12c65bac.s3tc.ctex"
+path.etc2="res://.godot/imported/cartel_trex.png-d1e94c9cc7de71f67423fe4f12c65bac.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/carteles/placas/cartel_trex.png"
-dest_files=["res://.godot/imported/cartel_trex.png-d1e94c9cc7de71f67423fe4f12c65bac.s3tc.ctex"]
+dest_files=["res://.godot/imported/cartel_trex.png-d1e94c9cc7de71f67423fe4f12c65bac.s3tc.ctex", "res://.godot/imported/cartel_trex.png-d1e94c9cc7de71f67423fe4f12c65bac.etc2.ctex"]
 
 [params]
 

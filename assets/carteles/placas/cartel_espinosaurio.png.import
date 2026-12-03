@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c547p2ali3hjt"
 path.s3tc="res://.godot/imported/cartel_espinosaurio.png-6eeb130c15ba94d795fe4730f98e4c1d.s3tc.ctex"
+path.etc2="res://.godot/imported/cartel_espinosaurio.png-6eeb130c15ba94d795fe4730f98e4c1d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/carteles/placas/cartel_espinosaurio.png"
-dest_files=["res://.godot/imported/cartel_espinosaurio.png-6eeb130c15ba94d795fe4730f98e4c1d.s3tc.ctex"]
+dest_files=["res://.godot/imported/cartel_espinosaurio.png-6eeb130c15ba94d795fe4730f98e4c1d.s3tc.ctex", "res://.godot/imported/cartel_espinosaurio.png-6eeb130c15ba94d795fe4730f98e4c1d.etc2.ctex"]
 
 [params]
 

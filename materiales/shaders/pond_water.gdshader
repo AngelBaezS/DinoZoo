@@ -80,9 +80,9 @@ void fragment() {
 		cos(w_uv.x * 1.7 - t * 1.0) + sin(w_uv.y * 1.2 + t * 0.9) * 0.4
 	) * 0.30;
 	float web_a = voronoi_web(w_uv + warp + vec2(t * 0.25, -t * 0.16), t * 1.3);
-	float web_b = voronoi_web(w_uv * 1.45 - warp * 0.7 + vec2(-t * 0.18, t * 0.22), t * 1.1);
+	float web_b = 0.5 + 0.5 * sin((w_uv.x * 2.1 - t * 1.1) + cos(w_uv.y * 1.9 + t * 0.9));
 
-	float caustics = clamp((1.0 - smoothstep(0.045, 0.125, web_a)) * 0.75 + (1.0 - smoothstep(0.035, 0.105, web_b)) * 0.35, 0.0, 1.0);
+	float caustics = clamp((1.0 - smoothstep(0.045, 0.125, web_a)) * 0.80 + (1.0 - smoothstep(0.08, 0.22, web_b)) * 0.24, 0.0, 1.0);
 
 	float depth_band = smoothstep(0.45, 1.8, water_depth);
 	vec3 base_col = mix(shallow_color, deep_color, depth_band);

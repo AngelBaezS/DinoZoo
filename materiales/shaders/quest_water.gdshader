@@ -187,12 +187,12 @@ void fragment() {
 	) * 0.32;
 
 	float web_a = voronoi_web(w_uv + warp + vec2(t * 0.28, -t * 0.18), t * 1.35);
-	float web_b = voronoi_web(w_uv * 1.48 - warp * 0.75 + vec2(-t * 0.22, t * 0.26), t * 1.15);
+	float web_b = 0.5 + 0.5 * sin((w_uv.x * 2.1 - t * 1.1) + cos(w_uv.y * 1.9 + t * 0.9));
 
 	// Líneas cáusticas curvas, nítidas y caricaturescas (estilo película animada / Wind Waker)
 	float line_a = 1.0 - smoothstep(0.045, 0.125, web_a);
-	float line_b = 1.0 - smoothstep(0.035, 0.105, web_b);
-	float caustics = clamp(line_a * 0.78 + line_b * 0.34, 0.0, 1.0);
+	float line_b = 1.0 - smoothstep(0.08, 0.22, web_b);
+	float caustics = clamp(line_a * 0.82 + line_b * 0.24, 0.0, 1.0);
 
 	// 3. Bandas de color cel-shaded según profundidad real del agua
 	float depth_t = clamp(water_depth / depth_fade_distance, 0.0, 1.0);

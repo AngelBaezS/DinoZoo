@@ -52,7 +52,6 @@ var player: CharacterBody3D
 var sun: DirectionalLight3D
 var world_env: WorldEnvironment
 
-var _xr_active: bool = false
 var _perf_optimizer: ParkPerformanceOptimizer
 var _audio_manager: ParkAudioManager
 var _terrain_carver: HabitatTerrainCarver
@@ -96,9 +95,6 @@ func _ready() -> void:
 	print("• Fricción de terreno: Activa (Sin deslizamiento)")
 	print("• Controles: WASD + Mouse (Clic para capturar)")
 	print("==================================================")
-
-	var xr_interface := XRServer.find_interface("OpenXR")
-	_xr_active = (xr_interface != null and xr_interface.is_initialized())
 
 	# 1. Recortar terreno principal (visual + colisión trimesh + props) ANTES de optimizar MultiMeshes
 	if auto_recortar_terreno_habitats:
@@ -298,16 +294,3 @@ func _aplicar_friccion_body(body: StaticBody3D, mat_fisico: PhysicsMaterial) -> 
 	if not is_instance_valid(body):
 		return
 	body.physics_material_override = mat_fisico
-
-	# Solo instanciar nodos XRToolsGroundPhysics si OpenXR está activo (en escritorio evita ~690 nodos extra)
-	if _xr_active and ClassDB.class_exists("XRToolsGroundPhysics") and ClassDB.class_exists("XRToolsGroundPhysicsSettings"):
-		if not body.has_node("XRToolsGroundPhysics"):
-			var xr_physics = ClassDB.instantiate("XRToolsGroundPhysics")
-			var xr_settings = ClassDB.instantiate("XRToolsGroundPhysicsSettings")
-			if xr_physics and xr_settings:
-				xr_settings.move_drag = 30.0
-				xr_settings.move_traction = 50.0
-				xr_settings.stop_on_slope = true
-				xr_settings.move_max_slope = 45.0
-				xr_physics.physics = xr_settings
-				body.add_child(xr_physics)
