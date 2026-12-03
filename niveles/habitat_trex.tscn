@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" path="res://entidades/dinosaurios/dino_t_rex.tscn" id="2_trex_dino"]
 [ext_resource type="PackedScene" uid="uid://3m0q7q8l6w87" path="res://assets/habitats/trex_enclosure_80x80.glb" id="3_enclosure_trex"]
 
+[ext_resource type="PackedScene" path="res://entidades/props/cartel_dinosaurio.tscn" id="90_cartel"]
+[ext_resource type="Texture2D" path="res://assets/carteles/placas/cartel_trex.png" id="91_plaque"]
+
 [node name="HabitatTRex" type="Node3D" unique_id=1402544410]
 script = ExtResource("1_trex_ctrl")
 
@@ -14,3 +17,9 @@ transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 
 
 [node name="DinoTRex2" parent="." unique_id=317685086 instance=ExtResource("2_trex_dino")]
 transform = Transform3D(-0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707107, 2, 0.12, 2)
+
+[node name="CartelDinosaurio" parent="." instance=ExtResource("90_cartel")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12.5, 0, -39.5)
+species_id = "trex"
+plaque_texture = ExtResource("91_plaque")
+accent_color = Color(0.722, 0.243, 0.149, 1)

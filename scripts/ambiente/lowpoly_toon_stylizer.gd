@@ -34,7 +34,7 @@ var _orig_override_mats: Dictionary = {}    # mi_id -> { "mi": MeshInstance3D, "
 var _waterfall_mat: ShaderMaterial
 
 const SKIP_MESH_KEYWORDS := [
-	"water", "foam", "glass", "window", "pointer", "laser", "ray", "teleport", "xr"
+	"water", "foam", "glass", "window", "pointer", "laser", "ray", "teleport", "xr", "cartelpanel", "cartel_panel"
 ]
 
 const TREE_DOUBLE_SIDED_KEYWORDS := [

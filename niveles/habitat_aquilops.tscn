@@ -11,6 +11,9 @@
 [ext_resource type="PackedScene" path="res://assets/libreria_assets/props/rocas/prop_roca_pequena.tscn" id="9_rock"]
 [ext_resource type="PackedScene" path="res://assets/libreria_assets/props/rocas/prop_roca_plana.tscn" id="10_flat_rock"]
 
+[ext_resource type="PackedScene" path="res://entidades/props/cartel_dinosaurio.tscn" id="90_cartel"]
+[ext_resource type="Texture2D" path="res://assets/carteles/placas/cartel_aquilops.png" id="91_plaque"]
+
 [node name="HabitatAquilops" type="Node3D"]
 script = ExtResource("1_ctrl")
 
@@ -48,3 +51,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0, 3.2)
 
 [node name="RocaPlana1" parent="." instance=ExtResource("10_flat_rock")]
 transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, -4.0, 0, 4.0)
+
+[node name="CartelDinosaurio" parent="." instance=ExtResource("90_cartel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.6)
+species_id = "aquilops"
+plaque_texture = ExtResource("91_plaque")
+accent_color = Color(0.165, 0.482, 0.31, 1)

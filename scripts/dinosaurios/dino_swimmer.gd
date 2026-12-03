@@ -7,12 +7,12 @@ extends CharacterBody3D
 @export var is_autonomous: bool = true
 
 # Velocidades de nado (adaptadas a depredador de 15 metros en recinto de 100x100)
-@export var swim_speed: float = 0.9
-@export var sprint_speed: float = 1.8
+@export var swim_speed: float = 2.0
+@export var sprint_speed: float = 6.8
 @export var reverse_speed: float = 1.4
 @export var turn_speed: float = 0.95
-@export var vertical_speed: float = 0.6
-@export var water_drag: float = 3.5
+@export var vertical_speed: float = 2.4
+@export var water_drag: float = 4.5
 
 # Límite de flotabilidad: evita que suba más de la mitad del cuerpo
 @export var surface_submerged_offset: float = 1.25
@@ -45,7 +45,7 @@ extends CharacterBody3D
 
 # Límites del estanque para la navegación autónoma (Paddock 100x100 con foso de 87x87m y 13m de profundidad)
 @export var pool_bounds_min: Vector3 = Vector3(-35.0, 5.0, -35.0)
-@export var pool_bounds_max: Vector3 = Vector3(35.0, 13.5, 35.0)
+@export var pool_bounds_max: Vector3 = Vector3(35.0, 14.7, 35.0)
 
 # Estados del Cerebro
 enum State {
@@ -83,6 +83,7 @@ var current_food_target: Node3D = null
 var _anim_player: AnimationPlayer
 var _skeleton: Skeleton3D
 var _was_submerged: bool = false
+var _surface_splash_cooldown: float = 0.0
 var _time_accum: float = 0.0
 var _state_timer: float = 0.0
 var _current_waypoint: Vector3 = Vector3.ZERO
@@ -268,11 +269,16 @@ func _physics_process(delta: float) -> void:
 	var depth: float = water_y - global_position.y
 	var is_submerged: bool = depth > 0.0
 
+	_surface_splash_cooldown = maxf(0.0, _surface_splash_cooldown - delta)
+
 	# 1. Salpicaduras al romper superficie
 	if is_submerged != _was_submerged:
 		if abs(velocity.y) > 0.8:
 			water_manager.register_splash(global_position, 0.9)
 		_was_submerged = is_submerged
+	elif global_position.y >= max_allowed_y - 0.45 and velocity.y > 0.4 and _surface_splash_cooldown <= 0.0:
+		water_manager.register_splash(global_position, 1.0)
+		_surface_splash_cooldown = 2.0
 
 	# 2. Actualización de Temporizadores del Cerebro
 	_state_timer = max(0.0, _state_timer - delta)
@@ -288,29 +294,40 @@ func _physics_process(delta: float) -> void:
 	var current_move_speed: float = commands.speed
 
 	# 5. Rotación del cuerpo (Yaw)
+	var cur_turn_speed := turn_speed * (1.85 if current_state == State.PURSUE_FOOD else 1.0)
 	if desired_turn != 0.0:
-		rotate_y(desired_turn * turn_speed * delta)
+		rotate_y(desired_turn * cur_turn_speed * delta)
 
 	# 6. Desplazamiento Horizontal (Adelante / Atrás)
 	var forward_dir = -global_transform.basis.z
 	var target_h_vel = Vector3.ZERO
+
+	if current_state == State.PURSUE_FOOD and is_instance_valid(current_food_target):
+		var to_food_h := current_food_target.global_position - global_position
+		to_food_h.y = 0.0
+		var fwd_h := Vector3(forward_dir.x, 0.0, forward_dir.z)
+		if to_food_h.length_squared() > 0.01 and fwd_h.length_squared() > 0.01:
+			var angle_diff := fwd_h.normalized().angle_to(to_food_h.normalized())
+			desired_forward *= clampf(1.0 - (angle_diff / PI) * 0.65, 0.35, 1.0)
 
 	if desired_forward > 0.0:
 		target_h_vel = forward_dir * (desired_forward * current_move_speed)
 	elif desired_forward < 0.0:
 		target_h_vel = forward_dir * (desired_forward * reverse_speed)
 
-	velocity.x = move_toward(velocity.x, target_h_vel.x, water_drag * delta)
-	velocity.z = move_toward(velocity.z, target_h_vel.z, water_drag * delta)
+	var h_accel := water_drag * (1.8 if current_state == State.PURSUE_FOOD else 1.0)
+	velocity.x = move_toward(velocity.x, target_h_vel.x, h_accel * delta)
+	velocity.z = move_toward(velocity.z, target_h_vel.z, h_accel * delta)
 
 	# 7. Desplazamiento Vertical con Flotabilidad Neutra
+	var eff_v_speed := vertical_speed * (1.45 if (current_state == State.PURSUE_FOOD or _spectator_ctrl.is_spectator_on_upper_platform()) else 1.0)
 	if desired_vertical > 0.0:
 		if global_position.y < max_allowed_y:
-			velocity.y = move_toward(velocity.y, vertical_speed * desired_vertical, 4.0 * delta)
+			velocity.y = move_toward(velocity.y, eff_v_speed * desired_vertical, 6.5 * delta)
 		else:
 			velocity.y = move_toward(velocity.y, 0.0, 6.0 * delta)
 	elif desired_vertical < 0.0:
-		velocity.y = move_toward(velocity.y, vertical_speed * desired_vertical, 4.0 * delta)
+		velocity.y = move_toward(velocity.y, eff_v_speed * desired_vertical, 6.5 * delta)
 	else:
 		if global_position.y > max_allowed_y:
 			velocity.y = move_toward(velocity.y, -0.8, 3.0 * delta)
@@ -518,12 +535,12 @@ func _steer_towards(target_pos: Vector3, max_allowed_y: float) -> Dictionary:
 	var clamped_target_y = min(target_pos.y, max_allowed_y)
 	var dy = clamped_target_y - global_position.y
 	
-	# Zona muerta vertical: si el desnivel es suave (< 1.2m), nivelar cuerpo horizontalmente
-	if abs(dy) < 1.2:
+	# Zona muerta vertical: si el desnivel es suave (< 0.35m), nivelar cuerpo horizontalmente
+	if abs(dy) < 0.35:
 		dy = 0.0
 
-	# Al nadar alto (cerca de la superficie / cota máxima), mantener orientación 100% horizontal
-	if global_position.y >= (max_allowed_y - 1.5) and target_pos.y >= (max_allowed_y - 2.0):
+	# Solo nivelar al rozar exactamente la cota máxima de superficie y querer subir más
+	if global_position.y >= (max_allowed_y - 0.20) and dy > 0.0:
 		dy = 0.0
 
 	var vertical = clamp(dy * 1.0, -1.0, 1.0)
@@ -561,23 +578,29 @@ func _compute_wall_avoidance(max_allowed_y: float) -> float:
 func _pick_new_patrol_waypoint() -> void:
 	var wx = randf_range(pool_bounds_min.x + 3.0, pool_bounds_max.x - 3.0)
 	var wy = randf_range(pool_bounds_min.y + 1.0, pool_bounds_max.y - 0.5)
+	if _spectator_ctrl.is_spectator_on_upper_platform() and randf() < 0.80:
+		wy = randf_range(pool_bounds_max.y - 0.8, pool_bounds_max.y)
 	var wz = randf_range(pool_bounds_min.z + 3.0, pool_bounds_max.z - 3.0)
 	_current_waypoint = _to_habitat_global(Vector3(wx, wy, wz))
 
 func _handle_autonomous_animation_clips() -> void:
+	var real_speed := velocity.length()
 	match current_state:
 		State.PATROL_WANDER:
-			_play_anim("Mosa_Nadar", 0.35, 0.65)
+			var synced := clampf(lerpf(0.55, 0.90, (real_speed - swim_speed * 0.5) / maxf(swim_speed, 0.1)), 0.50, 0.95)
+			_play_anim("Mosa_Nadar", 0.35, synced)
 		State.IDLE_OBSERVE:
 			_play_anim("Mosa_Idle", 0.4, 0.8)
 		State.ALERT_SMELL:
 			_play_anim("Mosa_Buscar_Comida", 0.3, 0.85)
 		State.PURSUE_FOOD:
-			_play_anim("Mosa_Nadar", 0.25, 1.15)
+			var synced := clampf(lerpf(0.85, 1.35, (real_speed - swim_speed) / maxf(sprint_speed - swim_speed, 0.1)), 0.85, 1.45)
+			_play_anim("Mosa_Nadar", 0.25, synced)
 		State.EAT_BITE:
 			_play_anim("Mosa_Comer", 0.15, 1.0)
 		State.CURIOUS_VISITOR:
-			_play_anim("Mosa_Nadar", 0.4, 0.5)
+			var synced := clampf(lerpf(0.50, 0.85, real_speed / maxf(swim_speed, 0.1)), 0.45, 0.90)
+			_play_anim("Mosa_Nadar", 0.4, synced)
 
 func _process(delta: float) -> void:
 	if not is_in_view:
@@ -603,8 +626,8 @@ func _process(delta: float) -> void:
 			target_turn = clamp(steer.turn, -1.0, 1.0)
 			target_pitch = clamp(steer.vertical, -1.0, 1.0)
 
-			# Al nadar alto (cerca de la superficie), mantener el cuerpo perfectamente horizontal
-			if global_position.y >= (max_allowed_y - 1.2):
+			# Al nadar al ras de la superficie, nivelar cabeceo ascendente
+			if global_position.y >= (max_allowed_y - 0.35) and target_pitch > 0.0:
 				target_pitch = 0.0
 		State.IDLE_OBSERVE:
 			target_turn = _observe_look_angle

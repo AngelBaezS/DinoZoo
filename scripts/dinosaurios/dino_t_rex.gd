@@ -18,9 +18,9 @@ extends CharacterBody3D
 # Velocidades y cadencia sincronizada (medidas con cinemática real en Godot)
 @export_group("Cinemática y Velocidades")
 @export var walk_anim_speed: float = 0.90        # Cadencia imponente de patrulla territorial
-@export var run_anim_speed: float = 1.25         # Cadencia de embestida / carga hacia la presa
+@export var run_anim_speed: float = 1.15         # Cadencia de embestida / carga hacia la presa
 @export var stride_speed_ratio: float = 0.4    # Factor medido: pisada a 0.952 m/s (0.90 * 0.952 = 0.857 m/s, deriva 0.025 m/s)
-@export var run_stride_ratio: float = 0.5288      # Factor medido: carrera a 2.115 m/s (1.25 * 2.115 = 2.644 m/s)
+@export var run_stride_ratio: float = 4.40      # Factor calibrado con el ciclo de carrera (~4.85 m/s a 1.0x y escala 5.0)
 @export var turn_speed: float = 0.55             # Velocidad angular (rad/s) con inercia de therópodo pesado
 @export var gravity: float = 9.8
 
@@ -168,6 +168,77 @@ func _init_components() -> void:
 	if visual_model:
 		_anim_player = _find_animation_player(visual_model)
 		_skeleton = _find_skeleton(visual_model)
+	if _anim_player:
+		for aname in ["TRex_Caminar", "TRex_Idle"]:
+			if _anim_player.has_animation(aname):
+				var anim := _anim_player.get_animation(aname)
+				if anim:
+					anim.loop_mode = Animation.LOOP_LINEAR
+		_create_run_loop_clip()
+
+func _create_run_loop_clip() -> void:
+	if not _anim_player or _anim_player.has_animation("TRex_Correr_Loop"):
+		return
+	if not _anim_player.has_animation("TRex_Caminar_Correr_Tomar"):
+		return
+	var src := _anim_player.get_animation("TRex_Caminar_Correr_Tomar")
+	if not src:
+		return
+
+	const T_START: float = 3.125
+	const T_END: float = 3.9583
+	const LOOP_LEN: float = T_END - T_START
+
+	var loop_anim := Animation.new()
+	loop_anim.length = LOOP_LEN
+	loop_anim.loop_mode = Animation.LOOP_LINEAR
+
+	for t_idx in range(src.get_track_count()):
+		var t_type := src.track_get_type(t_idx)
+		var new_idx := loop_anim.add_track(t_type)
+		loop_anim.track_set_path(new_idx, src.track_get_path(t_idx))
+		loop_anim.track_set_interpolation_type(new_idx, src.track_get_interpolation_type(t_idx))
+		loop_anim.track_set_interpolation_loop_wrap(new_idx, true)
+		loop_anim.track_set_enabled(new_idx, src.track_is_enabled(t_idx))
+
+		var key_count := src.track_get_key_count(t_idx)
+		for k in range(key_count):
+			var kt := src.track_get_key_time(t_idx, k)
+			if kt > T_START + 0.0005 and kt < T_END - 0.0005:
+				var rel_t := kt - T_START
+				match t_type:
+					Animation.TYPE_POSITION_3D:
+						loop_anim.position_track_insert_key(new_idx, rel_t, src.position_track_interpolate(t_idx, kt))
+					Animation.TYPE_ROTATION_3D:
+						loop_anim.rotation_track_insert_key(new_idx, rel_t, src.rotation_track_interpolate(t_idx, kt))
+					Animation.TYPE_SCALE_3D:
+						loop_anim.scale_track_insert_key(new_idx, rel_t, src.scale_track_interpolate(t_idx, kt))
+					Animation.TYPE_VALUE:
+						loop_anim.value_track_insert_key(new_idx, rel_t, src.value_track_interpolate(t_idx, kt))
+
+		# Clave exacta en t=0.0 y en t=LOOP_LEN igualadas para un loop sin saltos
+		match t_type:
+			Animation.TYPE_POSITION_3D:
+				var p0 := src.position_track_interpolate(t_idx, T_START)
+				loop_anim.position_track_insert_key(new_idx, 0.0, p0)
+				loop_anim.position_track_insert_key(new_idx, LOOP_LEN, p0)
+			Animation.TYPE_ROTATION_3D:
+				var r0 := src.rotation_track_interpolate(t_idx, T_START)
+				loop_anim.rotation_track_insert_key(new_idx, 0.0, r0)
+				loop_anim.rotation_track_insert_key(new_idx, LOOP_LEN, r0)
+			Animation.TYPE_SCALE_3D:
+				var s0 := src.scale_track_interpolate(t_idx, T_START)
+				loop_anim.scale_track_insert_key(new_idx, 0.0, s0)
+				loop_anim.scale_track_insert_key(new_idx, LOOP_LEN, s0)
+			Animation.TYPE_VALUE:
+				loop_anim.value_track_set_update_mode(new_idx, src.value_track_get_update_mode(t_idx))
+				var v0 = src.value_track_interpolate(t_idx, T_START)
+				loop_anim.value_track_insert_key(new_idx, 0.0, v0)
+				loop_anim.value_track_insert_key(new_idx, LOOP_LEN, v0)
+
+	var lib := _anim_player.get_animation_library("")
+	if lib:
+		lib.add_animation("TRex_Correr_Loop", loop_anim)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -285,10 +356,11 @@ func _brain_sensory_scan() -> void:
 	if best_food and current_state != State.FEEDING_CARCASS:
 		if current_food_target != best_food:
 			current_food_target = best_food
-			if closest_dist < 22.0:
+			if closest_dist < 42.0:
 				current_state = State.CHARGE_PREY
 			else:
 				current_state = State.SNIFF_TRACKING
+				_state_timer = 1.8
 		return
 
 	if not is_instance_valid(current_food_target):
@@ -356,11 +428,11 @@ func _update_state_machine(delta: float) -> void:
 			State.SNIFF_TRACKING:
 				if is_instance_valid(current_food_target):
 					var dist = global_position.distance_to(current_food_target.global_position)
-					if dist < 12.0:
-						current_state = State.CHARGE_PREY
-					elif dist < eat_distance:
+					if dist < eat_distance:
 						current_state = State.FEEDING_CARCASS
 						_state_timer = randf_range(5.5, 8.0)
+					elif dist < 38.0 or _state_timer <= 0.0:
+						current_state = State.CHARGE_PREY
 				else:
 					current_state = State.PATROL_TERRITORY
 
@@ -488,7 +560,7 @@ func _execute_movement(delta: float) -> void:
 		State.PATROL_TERRITORY:
 			target_spd = walk_speed
 		State.SNIFF_TRACKING:
-			target_spd = walk_speed * 0.75
+			target_spd = walk_speed
 		State.CHARGE_PREY:
 			target_spd = run_speed
 		State.IDLE_STALKING, State.FEEDING_CARCASS, State.TERRITORIAL_ROAR:
@@ -500,7 +572,7 @@ func _execute_movement(delta: float) -> void:
 		if to_target.length_squared() > 0.1:
 			var target_rot = atan2(-to_target.x, -to_target.z)
 			var current_rot = global_rotation.y
-			var turn_mult = 2.4 if _detour_timer > 0.0 else (1.3 if current_state == State.CHARGE_PREY else 1.0)
+			var turn_mult = 2.4 if _detour_timer > 0.0 else (2.0 if current_state == State.CHARGE_PREY else 1.0)
 			global_rotation.y = lerp_angle(current_rot, target_rot, turn_speed * delta * turn_mult)
 
 			var forward_dir = -global_transform.basis.z
@@ -509,7 +581,7 @@ func _execute_movement(delta: float) -> void:
 
 			# Reducir velocidad si el ángulo con el objetivo es muy pronunciado
 			var angle_diff = abs(wrapf(target_rot - global_rotation.y, -PI, PI))
-			var angle_mult = clampf(1.0 - (angle_diff / PI) * 0.6, 0.4, 1.0)
+			var angle_mult = clampf(1.0 - (angle_diff / PI) * 0.70, 0.30, 1.0) if current_state == State.CHARGE_PREY else clampf(1.0 - (angle_diff / PI) * 0.6, 0.4, 1.0)
 
 			velocity.x = forward_dir.x * (target_spd * angle_mult)
 			velocity.z = forward_dir.z * (target_spd * angle_mult)
@@ -716,7 +788,10 @@ func _handle_animation_playback() -> void:
 		State.SNIFF_TRACKING:
 			_play_anim("TRex_Buscar_Comida", 0.30, 0.95)
 		State.CHARGE_PREY:
-			_play_anim("TRex_Caminar_Correr_Tomar", 0.20, run_anim_speed)
+			var real_h_speed := Vector2(velocity.x, velocity.z).length()
+			var synced := clampf(real_h_speed / maxf(run_stride_ratio, 0.01), 0.65, run_anim_speed * 1.25)
+			var run_clip := "TRex_Correr_Loop" if (_anim_player and _anim_player.has_animation("TRex_Correr_Loop")) else "TRex_Caminar_Correr_Tomar"
+			_play_anim(run_clip, 0.20, synced)
 		State.FEEDING_CARCASS:
 			_play_anim("TRex_Comer", 0.25, 1.0)
 		State.TERRITORIAL_ROAR:
@@ -778,6 +853,8 @@ func _process(delta: float) -> void:
 		jaw_mode = DinoJawController.Mode.EAT
 	elif current_state == State.TERRITORIAL_ROAR:
 		jaw_mode = DinoJawController.Mode.ROAR
+	elif current_state == State.CHARGE_PREY:
+		jaw_mode = DinoJawController.Mode.CHASE
 	_jaw_ctrl.update(delta, jaw_mode, _anim_player)
 
 	# 2. Orientación visual del modelo según la pendiente del terreno

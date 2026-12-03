@@ -664,7 +664,7 @@ func _merge_single_habitat(hab: Node3D) -> void:
 			continue
 
 		var sc := mi.mesh.get_surface_count()
-		if sc == 0:
+		if sc == 0 or not (mi.mesh is ArrayMesh):
 			continue
 		# Validar primero que TODAS las superficies sean fusionables (evita duplicados en mallas parciales)
 		var can_merge_all := true

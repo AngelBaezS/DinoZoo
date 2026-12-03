@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://assets/libreria_assets/props/rocas/prop_roca_grande.tscn" id="5_rock"]
 [ext_resource type="PackedScene" path="res://assets/libreria_assets/props/rocas/prop_roca_plana.tscn" id="6_flat_rock"]
 
+[ext_resource type="PackedScene" path="res://entidades/props/cartel_dinosaurio.tscn" id="90_cartel"]
+[ext_resource type="Texture2D" path="res://assets/carteles/placas/cartel_mosasaurus.png" id="91_plaque"]
+
 [node name="HabitatMosasaurus" type="Node3D" unique_id=814077612]
 script = ExtResource("1_ctrl")
 
@@ -26,3 +29,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 2, 16)
 
 [node name="RocaPlana1" parent="." instance=ExtResource("6_flat_rock")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2, -18)
+
+[node name="CartelDinosaurio" parent="." instance=ExtResource("90_cartel")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 56, 0, -24)
+species_id = "mosasaurus"
+plaque_texture = ExtResource("91_plaque")
+accent_color = Color(0.055, 0.447, 0.557, 1)

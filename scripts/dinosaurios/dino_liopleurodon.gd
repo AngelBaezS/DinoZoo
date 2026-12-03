@@ -13,15 +13,17 @@ extends CharacterBody3D
 # ==============================================================================
 
 @export var is_autonomous: bool = true
+@export var water_manager: WaterManager
+@export var surface_submerged_offset: float = 0.95
 
 @export_group("Cinemática y Velocidades Acuáticas")
 @export var swim_anim_speed: float = 1.15
 @export var sprint_anim_speed: float = 1.80
-@export var swim_speed: float = 1.70
-@export var burst_speed: float = 3.10
+@export var swim_speed: float = 2.1
+@export var burst_speed: float = 6.2
 @export var turn_speed: float = 1.00
-@export var vertical_speed: float = 0.6
-@export var water_drag: float = 3.4
+@export var vertical_speed: float = 2.2
+@export var water_drag: float = 4.4
 
 @export_group("Color y Piel Acuática")
 @export var skin_color: Color = Color(0.18, 0.28, 0.38, 1.0)
@@ -45,7 +47,7 @@ extends CharacterBody3D
 
 @export_group("Límites del Estanque / Fosa Profunda")
 @export var pool_bounds_min: Vector3 = Vector3(-16.5, 2.5, -16.5)
-@export var pool_bounds_max: Vector3 = Vector3(16.5, 7.6, 16.5)
+@export var pool_bounds_max: Vector3 = Vector3(16.5, 7.85, 16.5)
 
 enum State {
 	PATROL_DEPTHS,
@@ -82,6 +84,7 @@ var _pitch_factor: float = 0.0
 var _terrain_collision_cooldown: float = 0.0
 var _obstacle_detour_waypoint: Vector3 = Vector3.ZERO
 var _detour_timer: float = 0.0
+var _surface_splash_cooldown: float = 0.0
 
 var _bone_head: int = -1
 var _bone_neck: int = -1
@@ -103,6 +106,10 @@ func _ready() -> void:
 	add_to_group("dino_swimmers")
 	add_to_group("liopleurodon")
 	add_to_group("dinosaurios")
+	if not water_manager:
+		var hab := _get_habitat_node()
+		if hab:
+			water_manager = hab.get_node_or_null("WaterSurface") as WaterManager
 	_time_accum = randf_range(0.0, 10.0)
 	_apply_dino_material()
 	_find_animation_player()
@@ -203,26 +210,62 @@ func _physics_process(delta: float) -> void:
 	_state_timer = max(0.0, _state_timer - delta)
 	_terrain_collision_cooldown = max(0.0, _terrain_collision_cooldown - delta)
 	_detour_timer = max(0.0, _detour_timer - delta)
+	_surface_splash_cooldown = maxf(0.0, _surface_splash_cooldown - delta)
+
+	var hab_node := _get_habitat_node()
+	if not water_manager and hab_node:
+		water_manager = hab_node.get_node_or_null("WaterSurface") as WaterManager
+	var max_allowed_y: float = (
+		water_manager.get_water_height_at(Vector2(global_position.x, global_position.z)) - surface_submerged_offset
+		if is_instance_valid(water_manager)
+		else (hab_node.to_global(Vector3(0.0, 7.85, 0.0)).y if hab_node else 7.85)
+	)
 
 	_sensory_scan_food()
 
-	var commands = _update_brain_state(delta)
+	var commands = _update_brain_state(delta, max_allowed_y)
 	var desired_turn: float = commands.turn
+	var desired_vertical: float = commands.vertical
 	var current_move_speed: float = commands.speed
 
 	var cur_turn_speed = turn_speed
-	if _detour_timer > 0.0: cur_turn_speed = turn_speed * 1.55
+	if current_state == State.PURSUE_PREY:
+		cur_turn_speed = turn_speed * 1.85
+	elif _detour_timer > 0.0:
+		cur_turn_speed = turn_speed * 1.55
 	if desired_turn != 0.0:
 		rotate_y(desired_turn * cur_turn_speed * delta)
 
 	var forward_dir = -global_transform.basis.z
-	var pitch_rad = _pitch_factor * deg_to_rad(20.0)
-	var move_dir = (Vector3(forward_dir.x, sin(pitch_rad), forward_dir.z)).normalized()
+	var fwd_h = Vector3(forward_dir.x, 0.0, forward_dir.z)
+	if fwd_h.length_squared() > 0.0001:
+		fwd_h = fwd_h.normalized()
+	else:
+		fwd_h = Vector3.FORWARD
 
-	var target_vel = move_dir * current_move_speed
-	velocity = velocity.move_toward(target_vel, water_drag * delta * 2.0)
+	var eff_h_speed := current_move_speed
+	if current_state == State.PURSUE_PREY and is_instance_valid(current_food_target):
+		var to_food_h := current_food_target.global_position - global_position
+		to_food_h.y = 0.0
+		if to_food_h.length_squared() > 0.01:
+			var angle_diff := fwd_h.angle_to(to_food_h.normalized())
+			eff_h_speed *= clampf(1.0 - (angle_diff / PI) * 0.65, 0.35, 1.0)
+
+	var eff_v_speed := vertical_speed * (1.35 if (current_state == State.PURSUE_PREY or _spectator_ctrl.is_spectator_on_upper_platform()) else 1.0)
+	var target_vel = fwd_h * eff_h_speed
+	target_vel.y = clampf(desired_vertical * eff_v_speed, -eff_v_speed, eff_v_speed)
+
+	var accel := water_drag * (2.6 if current_state == State.PURSUE_PREY else 2.0)
+	velocity = velocity.move_toward(target_vel, accel * delta)
 
 	move_and_slide()
+
+	if global_position.y > max_allowed_y:
+		global_position.y = max_allowed_y
+		velocity.y = minf(velocity.y, 0.0)
+	if is_instance_valid(water_manager) and global_position.y >= max_allowed_y - 0.45 and velocity.y > 0.4 and _surface_splash_cooldown <= 0.0:
+		water_manager.register_splash(global_position, 0.9)
+		_surface_splash_cooldown = 2.0
 
 	for i in range(get_slide_collision_count()):
 		var col = get_slide_collision(i)
@@ -251,25 +294,27 @@ func _sensory_scan_food() -> void:
 				current_state = State.ALERT_SCENT
 				_state_timer = 3.5
 
-func _update_brain_state(delta: float) -> Dictionary:
+func _update_brain_state(delta: float, max_allowed_y: float) -> Dictionary:
 	var turn: float = 0.0
+	var vertical: float = 0.0
 	var speed: float = swim_speed
 
 	var busy_with_food := is_instance_valid(current_food_target) or (current_state in [State.ALERT_SCENT, State.PURSUE_PREY, State.EAT_CHOMP])
-	_spectator_ctrl.update(delta, self, _get_habitat_node(), pool_bounds_min, pool_bounds_max, busy_with_food)
+	_spectator_ctrl.update(delta, self, _get_habitat_node(), pool_bounds_min, pool_bounds_max, busy_with_food, max_allowed_y)
 
 	if _spectator_ctrl.is_controlling():
 		current_state = State.PATROL_DEPTHS
 		_current_waypoint = _spectator_ctrl.get_move_target(self)
 		var steer_target := _obstacle_detour_waypoint if _detour_timer > 0.0 else _current_waypoint
 		turn = _steer_towards(steer_target)
-		var dy_spec = _current_waypoint.y - global_position.y
+		var dy_spec = minf(_current_waypoint.y, max_allowed_y) - global_position.y
+		vertical = clampf(dy_spec / 1.5, -1.0, 1.0)
 		_pitch_factor = clampf(dy_spec / 3.0, -0.7, 0.7)
 		speed = swim_speed * _spectator_ctrl.get_speed_multiplier()
 		var spec_pool = _compute_pool_avoidance()
 		if abs(spec_pool) > 0.05:
 			turn = spec_pool
-		return {"turn": clamp(turn, -1.0, 1.0), "speed": speed}
+		return {"turn": clamp(turn, -1.0, 1.0), "vertical": clamp(vertical, -1.0, 1.0), "speed": speed}
 
 	match current_state:
 		State.PATROL_DEPTHS:
@@ -287,12 +332,14 @@ func _update_brain_state(delta: float) -> Dictionary:
 					_pick_new_swim_waypoint()
 			else:
 				turn = _steer_towards(_current_waypoint)
-				var dy = _current_waypoint.y - global_position.y
+				var dy = minf(_current_waypoint.y, max_allowed_y) - global_position.y
+				vertical = clampf(dy / 1.5, -1.0, 1.0)
 				_pitch_factor = clampf(dy / 3.0, -0.7, 0.7)
 
 		State.IDLE_CRUISE:
 			speed = swim_speed * 0.35
 			turn = sin(_time_accum * 0.5) * 0.3
+			vertical = 0.0
 			_pitch_factor = sin(_time_accum * 0.6) * 0.2
 			if _state_timer <= 0.0:
 				current_state = State.PATROL_DEPTHS
@@ -302,6 +349,8 @@ func _update_brain_state(delta: float) -> Dictionary:
 			speed = swim_speed * 0.7
 			if is_instance_valid(current_food_target):
 				turn = _steer_towards(current_food_target.global_position) * 1.3
+				var dy = minf(current_food_target.global_position.y, max_allowed_y) - global_position.y
+				vertical = clampf(dy / 2.0, -0.6, 0.6)
 			if _state_timer <= 0.0:
 				current_state = State.PATROL_DEPTHS
 				_pick_new_swim_waypoint()
@@ -322,7 +371,8 @@ func _update_brain_state(delta: float) -> Dictionary:
 					var target_pos = current_food_target.global_position
 					if _detour_timer > 0.0: target_pos = _obstacle_detour_waypoint
 					turn = _steer_towards(target_pos) * 1.5
-					var dy = target_pos.y - global_position.y
+					var dy = minf(target_pos.y, max_allowed_y) - global_position.y
+					vertical = clampf(dy / 1.5, -1.0, 1.0)
 					_pitch_factor = clampf(dy / 2.5, -0.8, 0.8)
 			else:
 				current_state = State.IDLE_CRUISE
@@ -331,14 +381,16 @@ func _update_brain_state(delta: float) -> Dictionary:
 		State.EAT_CHOMP:
 			speed = swim_speed * 0.3
 			turn = 0.0
+			vertical = 0.0
 			_pitch_factor = 0.0
 			if _state_timer <= 0.0:
 				current_state = State.IDLE_CRUISE
 				_state_timer = randf_range(3.0, 5.0)
 
 		State.RAMMING_BURST:
-			speed = burst_speed * 0.85
+			speed = burst_speed * 0.95
 			turn = sin(_time_accum * 0.4) * 0.3
+			vertical = 0.0
 			if _state_timer <= 0.0:
 				current_state = State.IDLE_CRUISE
 				_state_timer = randf_range(2.5, 4.5)
@@ -347,20 +399,20 @@ func _update_brain_state(delta: float) -> Dictionary:
 	if abs(fence_steer) > 0.05:
 		turn = fence_steer
 
-	return {"turn": clamp(turn, -1.0, 1.0), "speed": speed}
+	return {"turn": clamp(turn, -1.0, 1.0), "vertical": clamp(vertical, -1.0, 1.0), "speed": speed}
 
 func _handle_animation_clips() -> void:
 	var real_speed := velocity.length()
 	match current_state:
 		State.PATROL_DEPTHS:
-			var synced := clampf((real_speed / maxf(swim_speed, 0.1)) * swim_anim_speed, 0.55, sprint_anim_speed * 1.15)
+			var synced := clampf(lerpf(0.65, swim_anim_speed * 1.15, real_speed / maxf(swim_speed, 0.1)), 0.60, sprint_anim_speed)
 			_play_anim("Lio_Nadar", 0.35, synced)
 		State.IDLE_CRUISE:
 			_play_anim("Lio_Idle", 0.4, 0.9)
 		State.ALERT_SCENT:
 			_play_anim("Lio_Buscar_Comida", 0.3, 1.0)
 		State.PURSUE_PREY:
-			var synced := clampf((real_speed / maxf(swim_speed, 0.1)) * swim_anim_speed, 0.85, sprint_anim_speed * 1.2)
+			var synced := clampf(lerpf(swim_anim_speed, sprint_anim_speed, (real_speed - swim_speed) / maxf(burst_speed - swim_speed, 0.1)), 0.90, sprint_anim_speed * 1.15)
 			_play_anim("Lio_Nadar", 0.25, synced)
 		State.EAT_CHOMP:
 			_play_anim("Lio_Comer", 0.2, 1.05)
@@ -487,14 +539,18 @@ func _get_habitat_center() -> Vector3:
 func _get_habitat_node() -> Node3D:
 	var p = get_parent()
 	while p:
-		if p is Node3D and (p.name.begins_with("Habitat") or p == get_tree().current_scene):
+		if p is Node3D and (p.name.begins_with("Habitat") or p == get_tree().current_scene or p.get_parent() == get_tree().root):
 			return p as Node3D
 		p = p.get_parent()
+	if get_parent() is Node3D:
+		return get_parent() as Node3D
 	return null
 
 func _pick_new_swim_waypoint() -> void:
 	var lx = randf_range(pool_bounds_min.x + 2.5, pool_bounds_max.x - 2.5)
 	var ly = randf_range(pool_bounds_min.y + 1.0, pool_bounds_max.y - 1.0)
+	if _spectator_ctrl.is_spectator_on_upper_platform() and randf() < 0.80:
+		ly = randf_range(pool_bounds_max.y - 0.5, pool_bounds_max.y)
 	var lz = randf_range(pool_bounds_min.z + 2.5, pool_bounds_max.z - 2.5)
 	var hab = _get_habitat_node()
 	if hab:

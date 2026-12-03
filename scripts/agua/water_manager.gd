@@ -63,6 +63,11 @@ func register_splash(global_point: Vector3, strength: float = 1.2) -> void:
 		splash.emitting = true
 		splash.finished.connect(splash.queue_free)
 
+	if get_tree():
+		var park_audio := get_tree().get_first_node_in_group("park_audio_manager")
+		if park_audio and park_audio.has_method("play_water_splash"):
+			park_audio.play_water_splash(Vector3(global_point.x, global_position.y, global_point.z), strength)
+
 func get_water_height_at(global_xz: Vector2) -> float:
 	var y_offset: float = 0.0
 	y_offset += _calc_gerstner_y(wave_a, global_xz, _sim_time)

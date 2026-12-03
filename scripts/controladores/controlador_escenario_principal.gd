@@ -54,6 +54,7 @@ var world_env: WorldEnvironment
 
 var _xr_active: bool = false
 var _perf_optimizer: ParkPerformanceOptimizer
+var _audio_manager: ParkAudioManager
 var _terrain_carver: HabitatTerrainCarver
 var _toon_stylizer: LowPolyToonStylizer
 var _editor_poll_timer: float = 0.0
@@ -117,6 +118,11 @@ func _ready() -> void:
 	_perf_optimizer = ParkPerformanceOptimizer.new()
 	_perf_optimizer.name = "ParkPerformanceOptimizer"
 	add_child(_perf_optimizer)
+
+	# 6. Activar gestor central de audio (ambiente, agua en movimiento, dinosaurios y SFX)
+	_audio_manager = ParkAudioManager.new()
+	_audio_manager.name = "ParkAudioManager"
+	add_child(_audio_manager)
 
 func _process(delta: float) -> void:
 	# Solo activo dentro del Editor de Godot para seguir en vivo si mueves/rotas un hábitat

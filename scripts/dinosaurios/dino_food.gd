@@ -24,10 +24,27 @@ var _water_manager: WaterManager = null
 var _entered_water: bool = false
 var _is_being_eaten: bool = false
 var _life_timer: float = 0.0
+var _scale_tween: Tween = null
+var _base_scale: Vector3 = Vector3.ONE
+var _saved_collision_layer: int = 4
+var _saved_collision_mask: int = 1
+var _last_impact_sfx_time: float = -1.0
+var _prev_speed: float = 0.0
+
+var is_held: bool = false
+var is_hovering_hand: bool = false
+var held_by: Node = null
 
 func _ready() -> void:
 	add_to_group("dino_food")
 	add_to_group("dino_food_" + food_type)
+	_base_scale = scale
+	_saved_collision_layer = collision_layer
+	_saved_collision_mask = collision_mask
+	contact_monitor = true
+	max_contacts_reported = 2
+	if not body_entered.is_connected(_on_food_body_entered):
+		body_entered.connect(_on_food_body_entered)
 
 	# Fricción alta y poco rebote para que la comida quede donde el jugador la lanza
 	if physics_material_override == null:
@@ -37,14 +54,16 @@ func _ready() -> void:
 		physics_material_override = pm
 
 	# Ligero efecto de aparición elástico al lanzarla
-	var target_scale := scale
-	scale = target_scale * 0.35
-	var tw := create_tween()
-	tw.tween_property(self, "scale", target_scale, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not is_held and not is_hovering_hand:
+		scale = _base_scale * 0.35
+		_scale_tween = create_tween()
+		_scale_tween.tween_property(self, "scale", _base_scale, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _physics_process(delta: float) -> void:
-	if _is_being_eaten:
+	if _is_being_eaten or is_held or is_hovering_hand:
 		return
+
+	_prev_speed = linear_velocity.length()
 
 	_life_timer += delta
 	if _life_timer >= lifetime:
@@ -100,9 +119,82 @@ func _find_containing_water_manager() -> WaterManager:
 	return null
 
 func is_edible_for_diet(diet: String) -> bool:
-	if _is_being_eaten:
+	if _is_being_eaten or is_held or is_hovering_hand:
 		return false
 	return food_type == diet
+
+func is_grabbable_by_hand() -> bool:
+	return not _is_being_eaten and not is_held and not is_hovering_hand
+
+func set_hand_hover(active: bool, holder: Node = null, hand_scale_factor: float = 0.42) -> void:
+	is_hovering_hand = active
+	if active:
+		is_held = false
+		held_by = holder
+	elif not is_held:
+		held_by = null
+	_apply_hand_physics_state(active or is_held, hand_scale_factor)
+
+func set_held(active: bool, holder: Node = null, hand_scale_factor: float = 0.42) -> void:
+	is_held = active
+	if active:
+		is_hovering_hand = false
+		held_by = holder
+		_life_timer = 0.0
+	else:
+		is_hovering_hand = false
+		held_by = null
+		_life_timer = 0.0
+	_apply_hand_physics_state(active, hand_scale_factor)
+
+func _apply_hand_physics_state(locked_to_hand: bool, hand_scale_factor: float) -> void:
+	if _scale_tween and _scale_tween.is_valid():
+		_scale_tween.kill()
+		_scale_tween = null
+
+	var base := _base_scale if _base_scale.length_squared() > 0.001 else Vector3.ONE
+	if locked_to_hand:
+		_entered_water = false
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+		collision_layer = 0
+		collision_mask = 0
+		_set_collision_shapes_disabled(true)
+		sleeping = true
+		scale = base * clampf(hand_scale_factor, 0.2, 1.0)
+	else:
+		freeze = false
+		sleeping = false
+		collision_layer = _saved_collision_layer
+		collision_mask = _saved_collision_mask
+		_set_collision_shapes_disabled(false)
+		gravity_scale = 1.0
+		linear_damp = 0.25
+		angular_damp = 1.4
+		_scale_tween = create_tween()
+		_scale_tween.tween_property(self, "scale", base, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _on_food_body_entered(_body: Node) -> void:
+	if is_held or is_hovering_hand or _entered_water or _is_being_eaten:
+		return
+	var impact_speed := maxf(_prev_speed, linear_velocity.length())
+	if impact_speed < 1.6:
+		return
+	var now_sec := Time.get_ticks_msec() / 1000.0
+	if _last_impact_sfx_time >= 0.0 and (now_sec - _last_impact_sfx_time) < 0.35:
+		return
+	_last_impact_sfx_time = now_sec
+	if get_tree():
+		var park_audio := get_tree().get_first_node_in_group("park_audio_manager")
+		if park_audio and park_audio.has_method("play_food_impact"):
+			park_audio.play_food_impact(global_position, food_type, impact_speed)
+
+func _set_collision_shapes_disabled(disabled: bool) -> void:
+	for child in get_children():
+		if child is CollisionShape3D:
+			(child as CollisionShape3D).disabled = disabled
 
 func consume() -> void:
 	if _is_being_eaten:

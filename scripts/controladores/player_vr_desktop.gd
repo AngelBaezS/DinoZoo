@@ -41,12 +41,26 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 @export var min_pitch: float = -1.5   # Permite mirar casi vertical hacia abajo al volar sobre hábitats
 @export var max_pitch: float = 1.5
 
+## Controles VR (Meta Quest 3S / Touch Plus)
+@export_group("Controles VR")
+@export var vr_snap_turn_enabled: bool = true
+@export var vr_snap_turn_angle_deg: float = 45.0
+@export var vr_smooth_turn_speed_deg: float = 135.0
+@export var vr_stick_deadzone: float = 0.20
+@export var vr_grip_sprint_threshold: float = 0.55
+@export var vr_grip_jump_threshold: float = 0.55
+
 ## Nodos
 @onready var xr_origin: XROrigin3D = get_node_or_null("XROrigin3D")
 @onready var camera: Camera3D = get_node_or_null("XROrigin3D/XRCamera3D")
 @onready var collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D")
 @onready var left_hand: XRController3D = get_node_or_null("XROrigin3D/LeftHand")
 @onready var right_hand: XRController3D = get_node_or_null("XROrigin3D/RightHand")
+@onready var left_hand_model: Node = get_node_or_null("XROrigin3D/LeftHand/LeftHandModel")
+@onready var right_hand_model: Node = get_node_or_null("XROrigin3D/RightHand/RightHandModel")
+@onready var left_food_ctrl: Node = get_node_or_null("XROrigin3D/LeftHand/FoodController")
+@onready var right_food_ctrl: Node = get_node_or_null("XROrigin3D/RightHand/FoodController")
+@onready var wrist_guide: Node3D = get_node_or_null("XROrigin3D/LeftHand/WristGuide")
 
 ## UI / HUD
 @onready var hud: CanvasLayer = get_node_or_null("HUD")
@@ -80,6 +94,16 @@ const DOUBLE_TAP_TIME: float = 0.35
 var _last_space_press_time: float = -1.0
 var _original_collision_mask: int = 1
 
+## Estado VR Meta Quest 3S
+var _vr_snap_ready: bool = true
+var _vr_jump_ready: bool = true
+var _vr_sprint_latched: bool = false
+
+## Pasos del jugador
+var _footstep_player: AudioStreamPlayer = null
+var _footstep_streams: Array[AudioStream] = []
+var _footstep_dist: float = 0.0
+
 func _ready() -> void:
 	_original_collision_mask = collision_mask
 
@@ -103,6 +127,7 @@ func _ready() -> void:
 
 	# Conectar botones de controladores VR si existen
 	_setup_vr_controllers()
+	_setup_footstep_audio()
 
 	_update_hud()
 	_update_food_hotbar()
@@ -140,35 +165,87 @@ func _init_hotbar_styles() -> void:
 
 func _init_openxr() -> void:
 	var xr_interface: XRInterface = XRServer.find_interface("OpenXR")
-	if xr_interface and xr_interface.is_initialized():
-		is_vr_active = true
-		get_viewport().use_xr = true
-		print("[PlayerVR] Sesión OpenXR activa.")
-	else:
-		is_vr_active = false
-		print("[PlayerVR] Modo Escritorio activo (WASD + Mouse). [1] Carne | [2] Pasto | [F] Lanzar comida | [Doble Espacio/G] Volar.")
+	if xr_interface:
+		var initialized: bool = xr_interface.is_initialized()
+		if not initialized:
+			initialized = xr_interface.initialize()
+		if initialized:
+			is_vr_active = true
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			get_viewport().use_xr = true
+			if camera:
+				# En OpenXR el visor HMD posiciona y rota la cámara dentro de XROrigin3D
+				camera.position = Vector3.ZERO
+				camera.rotation = Vector3.ZERO
+			if hud:
+				hud.visible = false
+			_sync_vr_hand_visibility()
+			print("[PlayerVR] Sesión OpenXR activa (Meta Quest 3S listo).")
+			return
+	is_vr_active = false
+	_sync_vr_hand_visibility()
+	print("[PlayerVR] Modo Escritorio activo (WASD + Mouse). [1] Carne | [2] Pasto | [F] Lanzar comida | [Doble Espacio/G] Volar.")
+
+## Sincroniza visibilidad/proceso de manos Low-Poly (top_level=true) y controladores de comida
+func _sync_vr_hand_visibility() -> void:
+	var vr: bool = is_vr_active
+	if left_hand:
+		left_hand.visible = vr
+	if right_hand:
+		right_hand.visible = vr
+	for hand_model in [left_hand_model, right_hand_model]:
+		if hand_model:
+			hand_model.visible = vr
+			hand_model.set_physics_process(vr)
+			hand_model.set_process(vr)
+	for fc in [left_food_ctrl, right_food_ctrl]:
+		if fc and fc.has_method("set_active"):
+			fc.set_active(vr)
+	if wrist_guide:
+		wrist_guide.visible = false
+
+## Permite alternar modo VR en pruebas automatizadas sin visor físico conectado
+func set_vr_active_for_test(active: bool) -> void:
+	is_vr_active = active
+	if hud:
+		hud.visible = not active
+	_sync_vr_hand_visibility()
 
 func _setup_vr_controllers() -> void:
-	if left_hand:
+	if left_hand and not left_hand.button_pressed.is_connected(_on_vr_left_button_pressed):
 		left_hand.button_pressed.connect(_on_vr_left_button_pressed)
-	if right_hand:
+	if right_hand and not right_hand.button_pressed.is_connected(_on_vr_right_button_pressed):
 		right_hand.button_pressed.connect(_on_vr_right_button_pressed)
 
 func _on_vr_left_button_pressed(button_name: String) -> void:
-	if button_name in ["by_button", "primary_click"]:
-		toggle_fly()
-	elif button_name == "ax_button":
-		select_food(DinoFood.DIET_GRASS if selected_food_type == DinoFood.DIET_MEAT else DinoFood.DIET_MEAT)
+	if not is_vr_active:
+		return
+	if button_name == "primary_click":
+		_vr_sprint_latched = not _vr_sprint_latched
+		_trigger_vr_haptic(left_hand, 0.35, 0.05)
+	elif button_name == "menu_button":
+		if wrist_guide:
+			wrist_guide.visible = not wrist_guide.visible
+		_trigger_vr_haptic(left_hand, 0.30, 0.04)
 
 func _on_vr_right_button_pressed(button_name: String) -> void:
-	if button_name in ["trigger_click", "grip_click"]:
-		throw_selected_food()
-	elif button_name in ["by_button", "ax_button", "primary_click"]:
+	if not is_vr_active:
+		return
+	if button_name == "primary_click":
 		toggle_fly()
+		_trigger_vr_haptic(right_hand, 0.45, 0.06)
+
+func _trigger_vr_haptic(controller: XRController3D, amplitude: float, duration: float) -> void:
+	if controller == null or not is_inside_tree():
+		return
+	var xr_iface: XRInterface = XRServer.find_interface("OpenXR")
+	if xr_iface == null or not xr_iface.is_initialized():
+		return
+	controller.trigger_haptic_pulse("haptic", 0.0, clampf(amplitude, 0.0, 1.0), maxf(duration, 0.01), 0.0)
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Clic con el mouse para capturar el cursor
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	# Clic con el mouse para capturar el cursor (solo Escritorio)
+	if not is_vr_active and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_capture_mouse()
 
 	# Tecla ESC para liberar el cursor
@@ -214,8 +291,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			fly_sprint_speed = fly_speed * 2.5
 			_update_hud()
 
-	# Movimiento de cámara con el mouse cuando está capturado
-	if is_mouse_captured and event is InputEventMouseMotion:
+	# Movimiento de cámara con el mouse cuando está capturado (solo Escritorio)
+	if not is_vr_active and is_mouse_captured and event is InputEventMouseMotion:
 		# Rotación horizontal (Yaw) sobre el cuerpo del jugador
 		rotate_y(-event.relative.x * mouse_sensitivity)
 
@@ -282,16 +359,30 @@ func throw_selected_food() -> DinoFood:
 	)
 
 	# Limitar cantidad máxima de comida activa simultánea para cuidar FPS
-	_cleanup_thrown_food_queue()
-	_thrown_food_queue.append(food)
-	while _thrown_food_queue.size() > max_active_thrown_food:
-		var oldest: DinoFood = _thrown_food_queue.pop_front()
-		if is_instance_valid(oldest):
-			oldest.fade_out_and_free()
+	register_spawned_food(food)
 
 	_throw_feedback_timer = 0.85
 	_update_food_hotbar(true)
 	return food
+
+## Registra comida lanzada o generada en la mano, limpiando las más antiguas sin borrar comida agarrada
+func register_spawned_food(food: DinoFood) -> void:
+	if not is_instance_valid(food):
+		return
+	_cleanup_thrown_food_queue()
+	if not _thrown_food_queue.has(food):
+		_thrown_food_queue.append(food)
+
+	var safety: int = 0
+	while _thrown_food_queue.size() > max_active_thrown_food and safety < _thrown_food_queue.size():
+		var oldest: DinoFood = _thrown_food_queue.pop_front()
+		if not is_instance_valid(oldest):
+			continue
+		if oldest.is_held or oldest.is_hovering_hand:
+			_thrown_food_queue.append(oldest)
+			safety += 1
+			continue
+		oldest.fade_out_and_free()
 
 func _cleanup_thrown_food_queue() -> void:
 	var valid_items: Array[DinoFood] = []
@@ -403,10 +494,102 @@ func _physics_process(delta: float) -> void:
 		_perf_timer = 0.20
 		_update_perf_label()
 
+	if is_vr_active:
+		_process_vr_turning(delta)
+
 	if is_flying:
 		_process_flying_physics(delta)
 	else:
 		_process_ground_physics(delta)
+
+## Gira al jugador alrededor de la posición XZ actual del visor HMD para evitar desplazamiento lateral
+func rotate_around_hmd(angle_rad: float) -> void:
+	if absf(angle_rad) < 0.0001:
+		return
+	var pivot_world: Vector3 = camera.global_position if (is_vr_active and camera) else global_position
+	var offset: Vector3 = global_position - pivot_world
+	offset.y = 0.0
+	var rotated_offset: Vector3 = offset.rotated(Vector3.UP, angle_rad)
+	global_position.x = pivot_world.x + rotated_offset.x
+	global_position.z = pivot_world.z + rotated_offset.z
+	rotate_y(angle_rad)
+
+func _process_vr_turning(delta: float) -> void:
+	if right_hand == null:
+		return
+	var r_vec: Vector2 = right_hand.get_vector2("primary")
+	if vr_snap_turn_enabled:
+		if absf(r_vec.x) >= 0.62:
+			if _vr_snap_ready:
+				_vr_snap_ready = false
+				rotate_around_hmd(-signf(r_vec.x) * deg_to_rad(vr_snap_turn_angle_deg))
+		elif absf(r_vec.x) <= 0.28:
+			_vr_snap_ready = true
+	else:
+		if absf(r_vec.x) > vr_stick_deadzone:
+			var mag: float = (absf(r_vec.x) - vr_stick_deadzone) / maxf(1.0 - vr_stick_deadzone, 0.01)
+			var yaw_step: float = -signf(r_vec.x) * mag * deg_to_rad(vr_smooth_turn_speed_deg) * delta
+			rotate_around_hmd(yaw_step)
+
+func _get_combined_move_input() -> Vector2:
+	var input_dir := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		input_dir.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		input_dir.y += 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		input_dir.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		input_dir.x += 1.0
+	if input_dir.length_squared() > 1.0:
+		input_dir = input_dir.normalized()
+
+	if is_vr_active and left_hand:
+		var vr_vec: Vector2 = left_hand.get_vector2("primary")
+		var vr_len: float = vr_vec.length()
+		if vr_len > vr_stick_deadzone:
+			var scaled_len: float = clampf((vr_len - vr_stick_deadzone) / maxf(1.0 - vr_stick_deadzone, 0.01), 0.0, 1.0)
+			var vr_scaled: Vector2 = (vr_vec / vr_len) * scaled_len
+			input_dir = Vector2(vr_scaled.x, -vr_scaled.y)
+
+	return input_dir
+
+func _get_move_direction(input_dir: Vector2) -> Vector3:
+	if input_dir.length_squared() < 0.0001:
+		return Vector3.ZERO
+	if not is_vr_active or camera == null:
+		return transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)
+
+	var head_fwd: Vector3 = -camera.global_transform.basis.z
+	head_fwd.y = 0.0
+	if head_fwd.length_squared() < 0.0001:
+		head_fwd = -global_transform.basis.z
+		head_fwd.y = 0.0
+	head_fwd = head_fwd.normalized()
+	var head_right: Vector3 = head_fwd.cross(Vector3.UP).normalized()
+	return head_right * input_dir.x + head_fwd * (-input_dir.y)
+
+func _is_vr_sprinting() -> bool:
+	if not is_vr_active:
+		return false
+	if _vr_sprint_latched:
+		return true
+	if left_hand:
+		if left_hand.get_float("grip") >= vr_grip_sprint_threshold or left_hand.is_button_pressed("grip_click"):
+			return true
+	return false
+
+func _consume_vr_jump_pressed() -> bool:
+	if not is_vr_active or right_hand == null:
+		return false
+	var r_grip: float = maxf(right_hand.get_float("grip"), 1.0 if right_hand.is_button_pressed("grip_click") else 0.0)
+	if r_grip >= vr_grip_jump_threshold:
+		if _vr_jump_ready:
+			_vr_jump_ready = false
+			return true
+	elif r_grip <= 0.30:
+		_vr_jump_ready = true
+	return false
 
 func _update_perf_label() -> void:
 	if not perf_label:
@@ -434,31 +617,13 @@ func _update_perf_label() -> void:
 
 ## Lógica física de vuelo creativo estilo Minecraft
 func _process_flying_physics(delta: float) -> void:
-	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT)
+	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT) or _is_vr_sprinting()
 	var current_horiz_speed: float = fly_sprint_speed if is_sprinting else fly_speed
 	var current_vert_speed: float = fly_vertical_sprint_speed if is_sprinting else fly_vertical_speed
 
-	# 1. Movimiento horizontal (WASD / Flechas)
-	var input_dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		input_dir.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		input_dir.y += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		input_dir.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		input_dir.x += 1.0
-
-	# Soporte VR stick izquierdo
-	if is_vr_active and left_hand:
-		var vr_vec = left_hand.get_vector2("primary")
-		if vr_vec.length_squared() > 0.04:
-			input_dir = Vector2(vr_vec.x, -vr_vec.y)
-
-	input_dir = input_dir.normalized()
-
-	# Dirección horizontal relativa a la orientación del jugador
-	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	# 1. Movimiento horizontal (WASD / Flechas / Stick Izq relativo al visor en VR)
+	var input_dir: Vector2 = _get_combined_move_input()
+	var direction: Vector3 = _get_move_direction(input_dir)
 
 	if direction != Vector3.ZERO:
 		velocity.x = move_toward(velocity.x, direction.x * current_horiz_speed, fly_acceleration * delta)
@@ -474,11 +639,12 @@ func _process_flying_physics(delta: float) -> void:
 	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_Q):
 		vert_input -= 1.0
 
-	# Soporte VR stick derecho para eje vertical
+	# Soporte VR stick derecho Y para subir/bajar en vuelo creativo
 	if is_vr_active and right_hand:
-		var r_vec = right_hand.get_vector2("primary")
-		if abs(r_vec.y) > 0.2:
-			vert_input += r_vec.y
+		var r_vec: Vector2 = right_hand.get_vector2("primary")
+		if absf(r_vec.y) > vr_stick_deadzone:
+			vert_input += signf(r_vec.y) * ((absf(r_vec.y) - vr_stick_deadzone) / maxf(1.0 - vr_stick_deadzone, 0.01))
+	vert_input = clampf(vert_input, -1.0, 1.0)
 
 	if vert_input != 0.0:
 		velocity.y = move_toward(velocity.y, vert_input * current_vert_speed, fly_acceleration * delta)
@@ -493,35 +659,18 @@ func _process_ground_physics(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	# Salto con Espacio
-	if is_on_floor() and (Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("ui_accept")):
+	# Salto con Espacio o Gatillo/Agarre derecho (Grip) en VR
+	var wants_jump: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("ui_accept") or _consume_vr_jump_pressed()
+	if is_on_floor() and wants_jump:
 		velocity.y = jump_velocity
 
-	# Velocidad objetivo (Sprint con Shift)
-	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT)
+	# Velocidad objetivo (Sprint con Shift / Grip izq / L3)
+	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT) or _is_vr_sprinting()
 	var current_speed: float = sprint_speed if is_sprinting else walk_speed
 
-	# Leer entrada de movimiento (WASD y flechas)
-	var input_dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		input_dir.y -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		input_dir.y += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		input_dir.x -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		input_dir.x += 1.0
-
-	# Soporte VR stick izquierdo
-	if is_vr_active and left_hand:
-		var vr_vec = left_hand.get_vector2("primary")
-		if vr_vec.length_squared() > 0.04:
-			input_dir = Vector2(vr_vec.x, -vr_vec.y)
-
-	input_dir = input_dir.normalized()
-
-	# Dirección de movimiento relativa a la orientación del jugador
-	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	# Leer entrada de movimiento (WASD y flechas / Stick Izquierdo VR)
+	var input_dir: Vector2 = _get_combined_move_input()
+	var direction: Vector3 = _get_move_direction(input_dir)
 	step_ground_motion(direction, current_speed, delta)
 
 ## Ejecuta un paso físico terrestre con subida automática de escalones/bordillos (sin saltar)
@@ -538,6 +687,38 @@ func step_ground_motion(direction: Vector3, current_speed: float, delta: float) 
 		_try_auto_step_up(horiz_vel * delta)
 
 	move_and_slide()
+
+	if is_on_floor() and not is_flying:
+		var spd := Vector2(velocity.x, velocity.z).length()
+		if spd > 0.8:
+			_footstep_dist += spd * delta
+			var stride: float = 2.65 if spd > walk_speed + 2.0 else 2.05
+			if _footstep_dist >= stride:
+				_footstep_dist = 0.0
+				_play_footstep_sfx()
+		else:
+			_footstep_dist = 1.4
+	else:
+		_footstep_dist = 1.4
+
+func _setup_footstep_audio() -> void:
+	_footstep_player = AudioStreamPlayer.new()
+	_footstep_player.name = "PlayerFootsteps"
+	_footstep_player.bus = &"SFX"
+	_footstep_player.volume_db = -14.0
+	add_child(_footstep_player)
+	var path := "res://assets/audio/sfx/player_step.mp3"
+	if ResourceLoader.exists(path):
+		var s := ResourceLoader.load(path) as AudioStream
+		if s:
+			_footstep_streams.append(s)
+
+func _play_footstep_sfx() -> void:
+	if _footstep_player == null or _footstep_streams.is_empty():
+		return
+	_footstep_player.stream = _footstep_streams[randi() % _footstep_streams.size()]
+	_footstep_player.pitch_scale = randf_range(0.93, 1.08)
+	_footstep_player.play()
 
 func _try_auto_step_up(horiz_motion: Vector3) -> void:
 	var h_dir := Vector3(horiz_motion.x, 0.0, horiz_motion.z)

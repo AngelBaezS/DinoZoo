@@ -1,6 +1,18 @@
 [gd_scene format=3 uid="uid://d0emvge5lgqvs"]
 
 [ext_resource type="Script" path="res://scripts/controladores/player_vr_desktop.gd" id="1_player_script"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/left_hand_low.tscn" id="2_left_hand"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/right_hand_low.tscn" id="3_right_hand"]
+[ext_resource type="Script" path="res://scripts/vr/vr_hand_food_controller.gd" id="4_vr_food_ctrl"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wrist_bg"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.06, 0.09, 0.13, 0.88)
+
+[sub_resource type="QuadMesh" id="QuadMesh_wrist_bg"]
+material = SubResource("StandardMaterial3D_wrist_bg")
+size = Vector2(0.24, 0.145)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.45
@@ -90,10 +102,49 @@ far = 1800.0
 [node name="LeftHand" type="XRController3D" parent="XROrigin3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.2, -0.4)
 tracker = &"left_hand"
+pose = &"grip"
+
+[node name="LeftHandModel" parent="XROrigin3D/LeftHand" instance=ExtResource("2_left_hand")]
+
+[node name="FoodController" type="Node3D" parent="XROrigin3D/LeftHand"]
+script = ExtResource("4_vr_food_ctrl")
+hand_side = "left"
+hand_model_path = NodePath("../LeftHandModel")
+player_path = NodePath("../../..")
+
+[node name="WristGuide" type="Node3D" parent="XROrigin3D/LeftHand"]
+transform = Transform3D(0.965926, -0.183013, 0.183013, 0, 0.707107, 0.707107, -0.258819, -0.683013, 0.683013, 0.055, 0.115, 0.03)
+visible = false
+
+[node name="GuideBg" type="MeshInstance3D" parent="XROrigin3D/LeftHand/WristGuide"]
+mesh = SubResource("QuadMesh_wrist_bg")
+
+[node name="GuideText" type="Label3D" parent="XROrigin3D/LeftHand/WristGuide"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.002)
+pixel_size = 0.0011
+text = "META QUEST 3S - CONTROLES
+[A / X]: Generar Carne en mano
+[B / Y]: Generar Pasto en mano
+[Gatillo (Mantener)]: Agarrar comida
+[Gatillo (Soltar)]: Lanzar con brazo
+[Stick Izq]: Caminar | [Grip/L3]: Correr
+[Stick Der]: Girar | [Grip Der]: Saltar
+[R3]: Volar | [Menu Izq]: Ocultar guía"
+font_size = 11
+outline_size = 3
 
 [node name="RightHand" type="XRController3D" parent="XROrigin3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.2, -0.4)
 tracker = &"right_hand"
+pose = &"grip"
+
+[node name="RightHandModel" parent="XROrigin3D/RightHand" instance=ExtResource("3_right_hand")]
+
+[node name="FoodController" type="Node3D" parent="XROrigin3D/RightHand"]
+script = ExtResource("4_vr_food_ctrl")
+hand_side = "right"
+hand_model_path = NodePath("../RightHandModel")
+player_path = NodePath("../../..")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

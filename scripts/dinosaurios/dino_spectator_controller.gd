@@ -174,7 +174,12 @@ const SPECIES_PROFILES := {
 		"approach_timeout": 26.0, "retreat_timeout": 24.0,
 		"lateral_spread": 6.0, "arc_width": 4.0, "glide_half_span": 14.0,
 		"display_chance": 0.0, "display_duration": 0.0,
-		"is_3d": true, "showcase_y_pref": 10.0, "retreat_y_pref": 7.2
+		"is_3d": true, "showcase_y_pref": 10.0, "retreat_y_pref": 7.2,
+		"upper_platform_y": 15.0, "upper_detect_radius": 68.0, "upper_bounds_margin": 22.0,
+		"surface_y_pref": 14.65, "upper_retreat_y_pref": 12.6,
+		"upper_showcase_min": 8.0, "upper_showcase_max": 12.0,
+		"upper_cooldown_min": 3.5, "upper_cooldown_max": 6.0,
+		"upper_approach_speed_mult": 1.65, "upper_display_chance": 0.0
 	},
 	"elasmosaurus": {
 		"detect_radius": 34.0, "too_close_dist": 12.0, "arrive_dist": 3.6, "safe_margin": 3.8,
@@ -184,8 +189,13 @@ const SPECIES_PROFILES := {
 		"cooldown_min": 7.5, "cooldown_max": 12.5,
 		"approach_timeout": 22.0, "retreat_timeout": 20.0,
 		"lateral_spread": 4.2, "arc_width": 3.0, "glide_half_span": 9.5,
-		"display_chance": 0.42, "display_duration": 4.0,
-		"is_3d": true, "showcase_y_pref": 8.2, "retreat_y_pref": 5.2
+		"display_chance": 0.42, "display_duration": 5.5,
+		"is_3d": true, "showcase_y_pref": 8.2, "retreat_y_pref": 5.2,
+		"upper_platform_y": 11.0, "upper_detect_radius": 52.0, "upper_bounds_margin": 18.0,
+		"surface_y_pref": 9.30, "upper_retreat_y_pref": 8.0,
+		"upper_showcase_min": 8.0, "upper_showcase_max": 11.5,
+		"upper_cooldown_min": 3.5, "upper_cooldown_max": 6.0,
+		"upper_approach_speed_mult": 1.55, "upper_display_chance": 0.85
 	},
 	"liopleurodon": {
 		"detect_radius": 32.0, "too_close_dist": 10.0, "arrive_dist": 3.2, "safe_margin": 3.5,
@@ -196,7 +206,12 @@ const SPECIES_PROFILES := {
 		"approach_timeout": 20.0, "retreat_timeout": 18.0,
 		"lateral_spread": 3.4, "arc_width": 2.5, "glide_half_span": 7.5,
 		"display_chance": 0.0, "display_duration": 0.0,
-		"is_3d": true, "showcase_y_pref": 6.2, "retreat_y_pref": 3.8
+		"is_3d": true, "showcase_y_pref": 6.2, "retreat_y_pref": 3.8,
+		"upper_platform_y": 8.2, "upper_detect_radius": 42.0, "upper_bounds_margin": 15.0,
+		"surface_y_pref": 7.78, "upper_retreat_y_pref": 6.6,
+		"upper_showcase_min": 7.5, "upper_showcase_max": 11.0,
+		"upper_cooldown_min": 3.5, "upper_cooldown_max": 6.0,
+		"upper_approach_speed_mult": 1.55, "upper_display_chance": 0.0
 	},
 }
 
@@ -229,6 +244,7 @@ var _display_rolled: bool = false
 var _display_fired: bool = false
 var _pending_display_trigger: bool = false
 var _entered_too_close: bool = false
+var _spectator_on_upper_platform: bool = false
 
 
 func setup(species_key: String, dino: Node3D) -> void:
@@ -252,6 +268,7 @@ func setup(species_key: String, dino: Node3D) -> void:
 	_phase_timer = 0.0
 	_cooldown_timer = 0.0
 	_pending_display_trigger = false
+	_spectator_on_upper_platform = false
 
 
 func update(
@@ -268,6 +285,7 @@ func update(
 	if not is_instance_valid(dino):
 		_phase = Phase.NONE
 		_has_spectator = false
+		_spectator_on_upper_platform = false
 		return
 
 	if busy_with_food:
@@ -279,6 +297,7 @@ func update(
 	var spec_info := _resolve_spectator_pos(dino)
 	_has_spectator = bool(spec_info["found"])
 	if not _has_spectator:
+		_spectator_on_upper_platform = false
 		if _phase != Phase.NONE:
 			_phase = Phase.NONE
 		return
@@ -287,11 +306,30 @@ func update(
 	var dino_pos := dino.global_position
 	_dist_to_spectator = Vector2(dino_pos.x - _spectator_pos.x, dino_pos.z - _spectator_pos.z).length()
 
-	var detect_r: float = float(_profile["detect_radius"])
-	var exit_r: float = detect_r + 6.5
-	var too_close: float = float(_profile["too_close_dist"])
+	var was_upper := _spectator_on_upper_platform
+	if _profile.has("upper_platform_y"):
+		var p_loc := hab.to_local(_spectator_pos) if hab else _spectator_pos
+		var margin := float(_profile.get("upper_bounds_margin", 18.0))
+		_spectator_on_upper_platform = (p_loc.y >= float(_profile["upper_platform_y"])) \
+			and (p_loc.x >= bounds_min.x - margin and p_loc.x <= bounds_max.x + margin \
+			and p_loc.z >= bounds_min.z - margin and p_loc.z <= bounds_max.z + margin)
+	else:
+		_spectator_on_upper_platform = false
+
+	var detect_r: float = float(_profile["upper_detect_radius"]) if _spectator_on_upper_platform else float(_profile["detect_radius"])
+	var exit_r: float = detect_r + (8.0 if _spectator_on_upper_platform else 6.5)
+	var too_close: float = float(_profile["too_close_dist"]) * (0.55 if _spectator_on_upper_platform else 1.0)
 	var arrive_d: float = float(_profile["arrive_dist"])
 	var style: int = int(_profile["style"])
+
+	if _spectator_on_upper_platform != was_upper:
+		if _phase == Phase.APPROACHING or _phase == Phase.SHOWCASING:
+			_compute_showcase_waypoints(dino, hab, bounds_min, bounds_max, max_y_world)
+			if _spectator_on_upper_platform and _phase == Phase.SHOWCASING and not _display_fired:
+				var upper_chance := float(_profile.get("upper_display_chance", _profile.get("display_chance", 0.0)))
+				_display_rolled = (randf() < upper_chance)
+		elif _spectator_on_upper_platform and _phase == Phase.COOLDOWN:
+			_cooldown_timer = minf(_cooldown_timer, 1.5)
 
 	# Retraso inicial escalonado entre individuos del mismo recinto
 	if _initial_delay > 0.0 and _phase == Phase.NONE:
@@ -377,8 +415,11 @@ func _begin_showcasing(dino: Node3D, hab: Node3D, bounds_min: Vector3, bounds_ma
 		_showcase_duration = float(_profile["min_close_glance"]) + randf_range(0.0, 0.5)
 		_display_rolled = false
 	else:
-		_showcase_duration = randf_range(float(_profile["showcase_min"]), float(_profile["showcase_max"]))
-		_display_rolled = (randf() < float(_profile["display_chance"]))
+		var s_min := float(_profile.get("upper_showcase_min", _profile["showcase_min"])) if _spectator_on_upper_platform else float(_profile["showcase_min"])
+		var s_max := float(_profile.get("upper_showcase_max", _profile["showcase_max"])) if _spectator_on_upper_platform else float(_profile["showcase_max"])
+		var d_chance := float(_profile.get("upper_display_chance", _profile["display_chance"])) if _spectator_on_upper_platform else float(_profile["display_chance"])
+		_showcase_duration = randf_range(s_min, s_max)
+		_display_rolled = (randf() < d_chance)
 		_display_trigger_time = randf_range(1.1, maxf(1.3, _showcase_duration * 0.45))
 
 	_compute_showcase_waypoints(dino, hab, bounds_min, bounds_max, max_y_world)
@@ -395,7 +436,9 @@ func _begin_cooldown() -> void:
 	_phase = Phase.COOLDOWN
 	_phase_timer = 0.0
 	_pending_display_trigger = false
-	_cooldown_timer = randf_range(float(_profile["cooldown_min"]), float(_profile["cooldown_max"]))
+	var c_min := float(_profile.get("upper_cooldown_min", _profile["cooldown_min"])) if _spectator_on_upper_platform else float(_profile["cooldown_min"])
+	var c_max := float(_profile.get("upper_cooldown_max", _profile["cooldown_max"])) if _spectator_on_upper_platform else float(_profile["cooldown_max"])
+	_cooldown_timer = randf_range(c_min, c_max)
 
 
 func _compute_showcase_waypoints(dino: Node3D, hab: Node3D, bounds_min: Vector3, bounds_max: Vector3, max_y_world: float) -> void:
@@ -422,7 +465,10 @@ func _compute_showcase_waypoints(dino: Node3D, hab: Node3D, bounds_min: Vector3,
 
 	var y_loc: float = dino.global_position.y
 	if bool(_profile["is_3d"]):
-		y_loc = clampf(float(_profile["showcase_y_pref"]), bounds_min.y + 0.8, maxf(bounds_min.y + 0.9, bounds_max.y - 0.5))
+		if _spectator_on_upper_platform and _profile.has("surface_y_pref"):
+			y_loc = clampf(float(_profile["surface_y_pref"]), bounds_min.y + 0.8, maxf(bounds_min.y + 0.9, bounds_max.y))
+		else:
+			y_loc = clampf(float(_profile["showcase_y_pref"]), bounds_min.y + 0.8, maxf(bounds_min.y + 0.9, bounds_max.y - 0.5))
 
 	var style: int = int(_profile["style"])
 	if style == ShowcaseStyle.PARALLEL_GLIDE:
@@ -474,7 +520,8 @@ func _compute_retreat_waypoints(dino: Node3D, hab: Node3D, bounds_min: Vector3, 
 
 	var y_loc: float = dino.global_position.y
 	if bool(_profile["is_3d"]):
-		y_loc = clampf(float(_profile["retreat_y_pref"]), bounds_min.y + 0.8, maxf(bounds_min.y + 0.9, bounds_max.y - 0.5))
+		var ret_pref := float(_profile.get("upper_retreat_y_pref", _profile["retreat_y_pref"])) if _spectator_on_upper_platform else float(_profile["retreat_y_pref"])
+		y_loc = clampf(ret_pref, bounds_min.y + 0.8, maxf(bounds_min.y + 0.9, bounds_max.y - 0.5))
 
 	_retreat_point = _to_global_pos(hab, Vector3(target_xz.x, y_loc, target_xz.y), dino.global_position.y, bool(_profile["is_3d"]), max_y_world)
 
@@ -497,7 +544,8 @@ func _to_global_pos(hab: Node3D, local_pt: Vector3, fallback_y: float, use_3d_y:
 	if not use_3d_y:
 		world_pt.y = fallback_y
 	elif max_y_world < 1e8:
-		world_pt.y = minf(world_pt.y, max_y_world - 0.25)
+		var margin := 0.05 if _spectator_on_upper_platform else 0.25
+		world_pt.y = minf(world_pt.y, max_y_world - margin)
 	return world_pt
 
 
@@ -535,6 +583,10 @@ func _resolve_spectator_pos(dino: Node3D) -> Dictionary:
 				return {"found": true, "pos": pvr.global_position}
 
 	return {"found": false, "pos": Vector3.ZERO}
+
+
+func is_spectator_on_upper_platform() -> bool:
+	return _spectator_on_upper_platform
 
 
 func is_controlling() -> bool:
@@ -594,7 +646,10 @@ func get_move_target(dino: Node3D) -> Vector3:
 
 func get_speed_multiplier() -> float:
 	match _phase:
-		Phase.APPROACHING: return float(_profile.get("approach_speed_mult", 1.0))
+		Phase.APPROACHING:
+			if _spectator_on_upper_platform and _profile.has("upper_approach_speed_mult"):
+				return float(_profile["upper_approach_speed_mult"])
+			return float(_profile.get("approach_speed_mult", 1.0))
 		Phase.SHOWCASING: return float(_profile.get("showcase_speed_mult", 1.0))
 		Phase.RETREATING: return float(_profile.get("retreat_speed_mult", 1.0))
 	return 1.0
