@@ -73,6 +73,7 @@ var world_env: WorldEnvironment
 
 var _perf_optimizer: ParkPerformanceOptimizer
 var _audio_manager: ParkAudioManager
+var _tree_collision_mgr: TreeCollisionManager
 var _terrain_carver: HabitatTerrainCarver
 var _toon_stylizer: LowPolyToonStylizer
 var _habitat_stylizer: HabitatFortniteStylizer
@@ -139,6 +140,17 @@ func _ready() -> void:
 	# 4. Asegurar fricción en cualquier StaticBody3D del terreno o recintos
 	_configurar_friccion_terreno()
 
+	# 4b. Activar colisiones de árboles por proximidad (antes del batcher MultiMesh)
+	_tree_collision_mgr = TreeCollisionManager.new()
+	_tree_collision_mgr.name = "TreeCollisionManager"
+	add_child(_tree_collision_mgr)
+	var tree_col_stats := _tree_collision_mgr.build_index(self)
+	print("[TreeCollisionManager] Indexados=%d | PropTrees=%d | Activos cerca=%d" % [
+		tree_col_stats.get("indexed", 0),
+		tree_col_stats.get("prop_trees", 0),
+		tree_col_stats.get("active", 0)
+	])
+
 	# 5. Activar optimizador central (culling + MultiMesh por chunks + sombras)
 	_perf_optimizer = ParkPerformanceOptimizer.new()
 	_perf_optimizer.name = "ParkPerformanceOptimizer"
@@ -199,6 +211,8 @@ func recortar_terreno_para_habitats() -> Dictionary:
 			print("[ParkGrassManager] Chunks=%d | Matas de pasto=%d" % [grass_stats.get("chunks", 0), grass_stats.get("instances", 0)])
 		if is_instance_valid(_perf_optimizer):
 			_perf_optimizer.rebuild_island_multimeshes(island)
+		if is_instance_valid(_tree_collision_mgr):
+			_tree_collision_mgr.build_index(self)
 
 	return stats
 
@@ -330,7 +344,7 @@ func aplicar_texturas_habitats_fortnite(target_habitat: Node = null) -> Dictiona
 	return stats
 
 func _on_child_entered_tree(node: Node) -> void:
-	if node == _perf_optimizer or node == _grass_manager or node.name == "OptimizedMultiMeshes" or node.name == "DynamicParkGrass":
+	if node == _perf_optimizer or node == _tree_collision_mgr or node == _grass_manager or node.name == "OptimizedMultiMeshes" or node.name == "DynamicParkGrass" or node.name == "TreeCollisionManager":
 		return
 	if node is DinoFood or node is RigidBody3D or node is GPUParticles3D or node is CPUParticles3D or node.is_in_group("dino_food"):
 		return
@@ -349,7 +363,7 @@ func _on_child_entered_tree(node: Node) -> void:
 		_perf_optimizer.call_deferred("register_dynamic_subtree", node)
 
 func _on_child_exiting_tree(node: Node) -> void:
-	if node == _perf_optimizer or node == _grass_manager or node.name == "OptimizedMultiMeshes" or node.name == "DynamicParkGrass":
+	if node == _perf_optimizer or node == _tree_collision_mgr or node == _grass_manager or node.name == "OptimizedMultiMeshes" or node.name == "DynamicParkGrass" or node.name == "TreeCollisionManager":
 		return
 	if HabitatTerrainCarver.is_habitat_node(node) and auto_recortar_terreno_habitats:
 		call_deferred("recortar_terreno_para_habitats")

@@ -298,7 +298,7 @@ metadata/_managed_fortnite_habitats = true
 environment = SubResource("Environment_lpplw")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=471032386]
-transform = Transform3D(0.76604444, -0.35920373, 0.53305537, 0, 0.8290376, 0.5591929, -0.64278764, -0.42836663, 0.6350797, 0, 0, 0)
+transform = Transform3D(0.6327769, -0.7716791, -0.064103, 0.4454539, 0.29504958, 0.8452882, -0.6333842, -0.563454, 0.53041875, 0, 0, 0)
 light_color = Color(0.9999997, 0.8135216, 0.46133053, 1)
 light_energy = 1.35
 light_volumetric_fog_energy = 1.05

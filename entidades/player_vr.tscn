@@ -146,10 +146,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.002)
 pixel_size = 0.0011
 text = "META QUEST 3S - CONTROLES
 [A]: Saltar
-[B]: Generar Carne (mano der.)
-[Y]: Generar Pasto (mano izq.)
-[X (Mantener 5s)]: Volver al inicio
-[Gatillo]: Agarrar y lanzar comida
+[Gatillo / Grip Der]: Agarrar comida de contenedores y lanzar
+[X (Mantener 2s)]: Volver al inicio
 [Stick Izq]: Caminar | [Grip/L3]: Correr
 [Stick Der]: Girar | [R3]: Volar
 [Menu Izq]: Ocultar guía"
@@ -256,6 +254,7 @@ theme_override_constants/separation = 12
 alignment = 1
 
 [node name="SlotMeat" type="PanelContainer" parent="HUD/FoodHotbarAnchor/HotbarRow"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_slot_active_meat")
@@ -296,6 +295,7 @@ theme_override_font_sizes/font_size = 13
 text = "Carne"
 
 [node name="SlotGrass" type="PanelContainer" parent="HUD/FoodHotbarAnchor/HotbarRow"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_slot_inactive")
@@ -336,6 +336,7 @@ theme_override_font_sizes/font_size = 13
 text = "Pasto"
 
 [node name="Divider" type="ColorRect" parent="HUD/FoodHotbarAnchor/HotbarRow"]
+visible = false
 custom_minimum_size = Vector2(1, 18)
 layout_mode = 2
 size_flags_vertical = 4
@@ -380,4 +381,4 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 0.55)
 theme_override_constants/shadow_offset_y = 1
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 13
-text = "Lanzar carne"
+text = "Toma comida de un contenedor"

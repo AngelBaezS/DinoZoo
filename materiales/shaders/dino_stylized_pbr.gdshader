@@ -29,8 +29,10 @@ uniform float wet_clearcoat : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 col = texture(albedo_tex, UV).rgb;
+	col = pow(max(col, vec3(0.0001)), vec3(0.66));
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
-	col = clamp(mix(vec3(lum), col, color_saturation) * color_lift, vec3(0.0), vec3(1.0));
+	col = mix(vec3(lum), col, color_saturation * 0.95);
+	col = clamp(col * (color_lift * 1.18) + vec3(0.025), vec3(0.0), vec3(0.95));
 
 	vec3 orm = texture(orm_tex, UV).rgb;
 	float rough = clamp(max(orm.g + 0.28, 0.88), 0.88, 0.98);
@@ -40,17 +42,22 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_scale;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
-	AO = mix(1.0, orm.r, ao_strength);
-	AO_LIGHT_AFFECT = 0.45;
+	AO = mix(1.0, max(orm.r, 0.48), ao_strength * 0.65);
+	AO_LIGHT_AFFECT = 0.20;
 	SPECULAR = 0.03;
 }
 
 void light() {
-	float wrap_nl = clamp((dot(NORMAL, LIGHT) + wrap_amount) / (1.0 + wrap_amount), 0.0, 1.0);
-	float ramp = smoothstep(0.08, 0.08 + toon_softness, wrap_nl) * 0.66
-		+ smoothstep(0.56, 0.56 + toon_softness * 0.72, wrap_nl) * 0.34;
-	float lit = mix(wrap_nl, ramp, toon_blend);
+	float eff_wrap = max(wrap_amount, 0.42);
+	float ndotl = dot(NORMAL, LIGHT);
+	float wrap_nl = clamp((ndotl + eff_wrap) / (1.0 + eff_wrap), 0.0, 1.0);
+	float ramp = smoothstep(0.06, 0.06 + toon_softness, wrap_nl) * 0.62
+		+ smoothstep(0.52, 0.52 + toon_softness * 0.72, wrap_nl) * 0.38;
+	float lit = mix(wrap_nl, ramp, toon_blend * 0.65);
 
-	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * (lit * ATTENUATION + shadow_tint * 0.10 * (1.0 - lit) * ATTENUATION) / PI;
+	float direct = lit * ATTENUATION;
+	vec3 bounce_col = mix(shadow_tint, vec3(0.80, 0.86, 0.94), 0.50);
+	vec3 fill_term = bounce_col * (0.20 + 0.14 * wrap_nl) * (1.0 - direct * 0.75);
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * (direct * 1.18 + fill_term) / PI;
 	SPECULAR_LIGHT += vec3(0.0);
 }

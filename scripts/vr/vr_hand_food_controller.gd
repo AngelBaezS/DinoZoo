@@ -15,10 +15,12 @@ signal food_released(food: DinoFood, velocity: Vector3, hand_side: String)
 @export var player_path: NodePath
 
 @export_group("Agarre y Detección")
+@export var allow_button_spawn: bool = false
 @export var trigger_grab_threshold: float = 0.55
 @export var trigger_release_threshold: float = 0.35
-@export var world_pickup_radius: float = 0.42
-@export var held_food_scale: float = 0.42
+@export var world_pickup_radius: float = 0.48
+@export var held_food_scale: float = 0.78
+@export var held_grass_scale: float = 0.48
 
 @export_group("Física de Lanzamiento")
 @export var sample_window_sec: float = 0.13
@@ -99,9 +101,15 @@ func clear_hand_food(free_unthrown: bool = false) -> void:
 		if free_unthrown:
 			_held_food.queue_free()
 		else:
-			_held_food.set_held(false, self, held_food_scale)
+			_held_food.set_held(false, self, _get_hand_scale_for(_held_food))
 	_held_food = null
 	_set_hand_pose_override(-1.0, -1.0)
+
+
+func _get_hand_scale_for(food: DinoFood) -> float:
+	if is_instance_valid(food) and food.food_type == DinoFood.DIET_GRASS:
+		return held_grass_scale
+	return held_food_scale
 
 ## Utilidad para pruebas automatizadas (simulando presión analógica del gatillo 0..1, o -1 para vivo)
 func set_simulated_trigger(value: float) -> void:
@@ -121,7 +129,7 @@ func get_hover_food() -> DinoFood:
 	return _hover_food if is_instance_valid(_hover_food) else null
 
 func _on_controller_button_pressed(button_name: String) -> void:
-	if not is_physics_processing():
+	if not is_physics_processing() or not allow_button_spawn:
 		return
 	if hand_side == "right" and button_name == "by_button":
 		spawn_food_at_palm(DinoFood.DIET_MEAT, _get_trigger_value() >= trigger_grab_threshold)
@@ -170,7 +178,7 @@ func spawn_food_at_palm(food_type: String, auto_grab: bool = false) -> DinoFood:
 	if auto_grab:
 		_held_food = food
 		_trigger_grabbed = true
-		food.set_held(true, self, held_food_scale)
+		food.set_held(true, self, _get_hand_scale_for(food))
 		_sync_food_pose(food)
 		_seed_samples()
 		_set_hand_pose_override(0.88, maxf(0.85, _get_trigger_value()))
@@ -178,7 +186,7 @@ func spawn_food_at_palm(food_type: String, auto_grab: bool = false) -> DinoFood:
 		_trigger_haptic(0.55, 0.06)
 	else:
 		_hover_food = food
-		food.set_hand_hover(true, self, held_food_scale)
+		food.set_hand_hover(true, self, _get_hand_scale_for(food))
 		_sync_food_pose(food)
 		_trigger_haptic(0.35, 0.05)
 
@@ -238,8 +246,14 @@ func _try_grab_food() -> void:
 	if target == null:
 		return
 
+	if target.is_in_container:
+		var world_parent: Node = _player.get_parent() if (_player and _player.get_parent()) else get_tree().current_scene
+		target.take_from_container(world_parent)
+		if _player and _player.has_method("register_spawned_food"):
+			_player.register_spawned_food(target)
+
 	_held_food = target
-	_held_food.set_held(true, self, held_food_scale)
+	_held_food.set_held(true, self, _get_hand_scale_for(_held_food))
 	_sync_food_pose(_held_food)
 	_seed_samples()
 	_set_hand_pose_override(0.88, maxf(0.85, _get_trigger_value()))
@@ -303,7 +317,7 @@ func _release_and_throw_held_food() -> void:
 	var final_ang: Vector3 = vel_data["angular"]
 
 	_sync_food_pose(food)
-	food.set_held(false, self, held_food_scale)
+	food.set_held(false, self, _get_hand_scale_for(food))
 	food.linear_velocity = final_vel
 	food.angular_velocity = final_ang
 
@@ -419,7 +433,12 @@ func _get_trigger_value() -> float:
 		return 0.0
 	var analog: float = clampf(_controller.get_float("trigger"), 0.0, 1.0)
 	if analog <= 0.01 and _controller.is_button_pressed("trigger_click"):
-		return 1.0
+		analog = 1.0
+	if hand_side == "right":
+		var grip_val: float = clampf(_controller.get_float("grip"), 0.0, 1.0)
+		if grip_val <= 0.01 and _controller.is_button_pressed("grip_click"):
+			grip_val = 1.0
+		analog = maxf(analog, grip_val)
 	return analog
 
 func _set_hand_pose_override(grip: float, trigger: float) -> void:

@@ -33,7 +33,10 @@ var _prev_speed: float = 0.0
 
 var is_held: bool = false
 var is_hovering_hand: bool = false
+var is_in_container: bool = false
 var held_by: Node = null
+var container_ref: Node = null
+var container_slot: int = -1
 
 func _ready() -> void:
 	add_to_group("dino_food")
@@ -54,13 +57,13 @@ func _ready() -> void:
 		physics_material_override = pm
 
 	# Ligero efecto de aparición elástico al lanzarla
-	if not is_held and not is_hovering_hand:
+	if not is_held and not is_hovering_hand and not is_in_container:
 		scale = _base_scale * 0.35
 		_scale_tween = create_tween()
 		_scale_tween.tween_property(self, "scale", _base_scale, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _physics_process(delta: float) -> void:
-	if _is_being_eaten or is_held or is_hovering_hand:
+	if _is_being_eaten or is_held or is_hovering_hand or is_in_container:
 		return
 
 	_prev_speed = linear_velocity.length()
@@ -119,12 +122,58 @@ func _find_containing_water_manager() -> WaterManager:
 	return null
 
 func is_edible_for_diet(diet: String) -> bool:
-	if _is_being_eaten or is_held or is_hovering_hand:
+	if _is_being_eaten or is_held or is_hovering_hand or is_in_container:
 		return false
 	return food_type == diet
 
 func is_grabbable_by_hand() -> bool:
 	return not _is_being_eaten and not is_held and not is_hovering_hand
+
+func place_in_container(container: Node, slot_index: int, display_scale: float = 1.0) -> void:
+	if _scale_tween and _scale_tween.is_valid():
+		_scale_tween.kill()
+		_scale_tween = null
+	is_in_container = true
+	is_held = false
+	is_hovering_hand = false
+	held_by = null
+	container_ref = container
+	container_slot = slot_index
+	_life_timer = 0.0
+	_entered_water = false
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze = true
+	sleeping = true
+	collision_layer = 0
+	collision_mask = 0
+	_set_collision_shapes_disabled(true)
+	_set_visual_shadows(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, 90.0)
+	var base := _base_scale if _base_scale.length_squared() > 0.001 else Vector3.ONE
+	scale = base * display_scale
+
+func take_from_container(new_parent: Node = null) -> void:
+	if not is_in_container:
+		return
+	var old_container := container_ref
+	var old_slot := container_slot
+	is_in_container = false
+	container_ref = null
+	container_slot = -1
+	_life_timer = 0.0
+	_set_visual_shadows(GeometryInstance3D.SHADOW_CASTING_SETTING_ON, 0.0)
+	if new_parent != null and is_instance_valid(new_parent) and get_parent() != new_parent:
+		reparent(new_parent, true)
+	if is_instance_valid(old_container) and old_container.has_method("notify_food_taken"):
+		old_container.notify_food_taken(old_slot)
+
+func _set_visual_shadows(shadow_setting: GeometryInstance3D.ShadowCastingSetting, range_end: float) -> void:
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi:
+			mi.cast_shadow = shadow_setting
+			mi.visibility_range_end = range_end
 
 func set_hand_hover(active: bool, holder: Node = null, hand_scale_factor: float = 0.42) -> void:
 	is_hovering_hand = active
@@ -136,6 +185,13 @@ func set_hand_hover(active: bool, holder: Node = null, hand_scale_factor: float 
 	_apply_hand_physics_state(active or is_held, hand_scale_factor)
 
 func set_held(active: bool, holder: Node = null, hand_scale_factor: float = 0.42) -> void:
+	if active and is_in_container:
+		var world_parent: Node = get_tree().current_scene if get_tree() else null
+		if holder != null and is_instance_valid(holder):
+			var p := holder.get_tree().current_scene
+			if p != null:
+				world_parent = p
+		take_from_container(world_parent)
 	is_held = active
 	if active:
 		is_hovering_hand = false

@@ -1,0 +1,159 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/contenedor_comida.gd" id="1_cont_script"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.45, 0.44, 0.41, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.36, 0.24, 0.15, 1)
+roughness = 0.76
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood_dark"]
+albedo_color = Color(0.24, 0.16, 0.10, 1)
+roughness = 0.82
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iron"]
+albedo_color = Color(0.16, 0.18, 0.20, 1)
+metallic = 0.42
+roughness = 0.50
+
+[sub_resource type="BoxMesh" id="BoxMesh_stone_base"]
+material = SubResource("StandardMaterial3D_stone")
+size = Vector3(1.22, 0.14, 0.86)
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(1.12, 0.56, 0.76)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tray_floor"]
+material = SubResource("StandardMaterial3D_wood_dark")
+size = Vector3(1.04, 0.04, 0.68)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rim_fb"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(1.18, 0.22, 0.07)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rim_lr"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(0.07, 0.22, 0.82)
+
+[sub_resource type="BoxMesh" id="BoxMesh_corner_post"]
+material = SubResource("StandardMaterial3D_iron")
+size = Vector3(0.08, 0.76, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_accent_strip"]
+size = Vector3(1.02, 0.07, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_plaque_bg"]
+material = SubResource("StandardMaterial3D_iron")
+size = Vector3(0.86, 0.26, 0.03)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_container"]
+size = Vector3(1.18, 0.88, 0.82)
+
+[node name="ContenedorComida" type="Node3D" groups=["food_containers"]]
+script = ExtResource("1_cont_script")
+
+[node name="StoneBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_stone_base")
+
+[node name="CrateBody" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_body")
+
+[node name="TrayFloor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_tray_floor")
+
+[node name="RimFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, 0.375)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_rim_fb")
+
+[node name="RimBack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, -0.375)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_rim_fb")
+
+[node name="RimLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.555, 0.79, 0)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_rim_lr")
+
+[node name="RimRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.555, 0.79, 0)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_rim_lr")
+
+[node name="CornerFL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 0.52, 0.38)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_corner_post")
+
+[node name="CornerFR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.52, 0.38)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_corner_post")
+
+[node name="CornerBL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 0.52, -0.38)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_corner_post")
+
+[node name="CornerBR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.52, -0.38)
+cast_shadow = 0
+visibility_range_end = 140.0
+mesh = SubResource("BoxMesh_corner_post")
+
+[node name="AccentStrip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.39)
+cast_shadow = 0
+visibility_range_end = 120.0
+mesh = SubResource("BoxMesh_accent_strip")
+
+[node name="PlaqueBg" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.40, 0.385)
+cast_shadow = 0
+visibility_range_end = 120.0
+mesh = SubResource("BoxMesh_plaque_bg")
+
+[node name="DietLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.43, 0.406)
+visibility_range_end = 90.0
+pixel_size = 0.0022
+text = "COMIDA · CARNE"
+font_size = 36
+outline_size = 6
+
+[node name="HintLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0.408)
+visibility_range_end = 60.0
+pixel_size = 0.0020
+modulate = Color(0.84, 0.9, 0.96, 0.96)
+text = "Toma con Gatillo o [F]"
+font_size = 20
+outline_size = 3
+
+[node name="FoodSlots" type="Node3D" parent="."]
+
+[node name="ContainerCollider" type="StaticBody3D" parent="."]
+collision_mask = 3
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainerCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+shape = SubResource("BoxShape3D_container")

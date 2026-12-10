@@ -938,7 +938,7 @@ func _is_inside_dynamic_entity(node: Node, stop_node: Node) -> bool:
 func _is_inside_park_furniture(node: Node, stop_node: Node) -> bool:
 	var p: Node = node
 	while p:
-		if p.is_in_group("park_furniture") or p is ParkGrassManager or p.name == "DynamicParkGrass":
+		if p.is_in_group("park_furniture") or p.is_in_group("food_containers") or p is TreeCollisionManager or p is ParkGrassManager or p.name == "DynamicParkGrass" or p.name == "TreeCollisionManager":
 			return true
 		if p == stop_node:
 			break

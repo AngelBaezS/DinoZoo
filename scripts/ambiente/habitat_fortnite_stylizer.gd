@@ -36,7 +36,8 @@ var _styled_mesh_cache: Dictionary = {} # orig_mesh_rid -> Mesh
 
 const SKIP_NAME_KEYWORDS := [
 	"water", "foam", "glass", "window", "floodlight",
-	"cavevoid", "caustic", "cartel", "plaque", "screen", "laser"
+	"cavevoid", "caustic", "cartel", "plaque", "screen", "laser",
+	"contenedor", "foodslots", "dino_food", "carne", "meat"
 ]
 
 const FOLIAGE_KEYWORDS := [
@@ -263,15 +264,15 @@ func _collect_habitat_meshes(node: Node, hab_root: Node, out: Array[MeshInstance
 func _is_excluded_subtree(node: Node) -> bool:
 	if node is Skeleton3D:
 		return true
-	if node.is_in_group("dinosaurios") or node.is_in_group("dino_food"):
+	if node.is_in_group("dinosaurios") or node.is_in_group("dino_food") or node.is_in_group("food_containers"):
 		return true
 	var ln := node.name.to_lower()
-	if "cartel" in ln or "plaque" in ln or "water" in ln or "foam" in ln or "floodlight" in ln or "playervr" in ln:
+	if "cartel" in ln or "plaque" in ln or "water" in ln or "foam" in ln or "floodlight" in ln or "playervr" in ln or "contenedor" in ln:
 		return true
 	var scr: Script = node.get_script() as Script
 	if scr != null:
 		var sp := scr.resource_path.to_lower()
-		if "/dinosaurios/" in sp or "cartel_dinosaurio" in sp or "vr_hand_food" in sp or "water_manager" in sp or "foam_ring" in sp:
+		if "/dinosaurios/" in sp or "cartel_dinosaurio" in sp or "contenedor_comida" in sp or "vr_hand_food" in sp or "water_manager" in sp or "foam_ring" in sp:
 			return true
 	if ln.begins_with("dino_") or ln.ends_with("_dino"):
 		return true

@@ -28,8 +28,10 @@ const FOOD_GRASS_SCENE: PackedScene = preload("res://entidades/dinosaurios/dino_
 @export var fly_acceleration: float = 50.0
 @export var fly_friction: float = 40.0
 
-## Parámetros de Alimentación (Teclas 1 = Carne, 2 = Pasto, F = Lanzar)
+## Parámetros de Alimentación (Recoger de contenedores y lanzar con F)
 @export_group("Lanzamiento de Comida")
+@export var allow_desktop_direct_spawn: bool = false
+@export var desktop_pickup_range: float = 3.6
 @export var throw_speed: float = 18.0
 @export var throw_arc_up: float = 5.4
 @export var throw_cooldown: float = 0.22
@@ -86,8 +88,10 @@ var is_noclip: bool = false
 
 ## Estado de comida seleccionada ("meat" = tecla 1, "grass" = tecla 2)
 var selected_food_type: String = DinoFood.DIET_MEAT
+var _desktop_held_food: DinoFood = null
 var _throw_cd_timer: float = 0.0
 var _throw_feedback_timer: float = 0.0
+var _throw_feedback_msg: String = ""
 var _thrown_food_queue: Array[DinoFood] = []
 
 var _style_meat_active: StyleBoxFlat
@@ -225,7 +229,7 @@ func _init_openxr() -> void:
 			return
 	is_vr_active = false
 	_sync_vr_hand_visibility()
-	print("[PlayerVR] Modo Escritorio activo (WASD + Mouse). [1] Carne | [2] Pasto | [F] Lanzar comida | [Doble Espacio/G] Volar.")
+	print("[PlayerVR] Modo Escritorio activo (WASD + Mouse). [F] Agarrar comida de contenedores y lanzar | [Doble Espacio/G] Volar.")
 
 ## Sincroniza visibilidad/proceso de manos Low-Poly (top_level=true) y controladores de comida
 func _sync_vr_hand_visibility() -> void:
@@ -315,14 +319,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
 		toggle_hud()
 
-	# Selección de comida: [1] Carne (Carnívoros), [2] Manojo de pasto (Herbívoros)
+	# Selección / interacción con comida en contenedores
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_1 or event.keycode == KEY_KP_1:
+		if allow_desktop_direct_spawn and (event.keycode == KEY_1 or event.keycode == KEY_KP_1):
 			select_food(DinoFood.DIET_MEAT)
-		elif event.keycode == KEY_2 or event.keycode == KEY_KP_2:
+		elif allow_desktop_direct_spawn and (event.keycode == KEY_2 or event.keycode == KEY_KP_2):
 			select_food(DinoFood.DIET_GRASS)
 		elif event.keycode == KEY_F:
-			throw_selected_food()
+			handle_desktop_food_action()
 		elif event.keycode == KEY_G:
 			toggle_fly()
 
@@ -361,6 +365,121 @@ func _unhandled_input(event: InputEvent) -> void:
 ## ====================================================================
 ## SISTEMA DE SELECCIÓN Y LANZAMIENTO DE COMIDA
 ## ====================================================================
+
+func handle_desktop_food_action() -> DinoFood:
+	if _throw_cd_timer > 0.0:
+		return null
+	if allow_desktop_direct_spawn:
+		return throw_selected_food()
+
+	if is_instance_valid(_desktop_held_food):
+		return _throw_desktop_held_food()
+
+	var world_parent: Node = get_parent() if get_parent() else get_tree().current_scene
+	var grabbed: DinoFood = null
+
+	var cont := _find_nearest_food_container(desktop_pickup_range)
+	if cont != null:
+		grabbed = cont.take_top_food(world_parent)
+
+	if grabbed == null:
+		grabbed = _find_nearest_grabbable_world_food(2.8)
+
+	if grabbed == null:
+		_throw_feedback_msg = "Acércate a un contenedor"
+		_throw_feedback_timer = 1.4
+		_update_food_hotbar(false, true)
+		return null
+
+	_throw_cd_timer = throw_cooldown
+
+	register_spawned_food(grabbed)
+	_desktop_held_food = grabbed
+	selected_food_type = grabbed.food_type
+	var hscale: float = 0.44 if grabbed.food_type == DinoFood.DIET_GRASS else 0.72
+	grabbed.set_held(true, self, hscale)
+	_sync_desktop_held_food()
+	_throw_feedback_msg = ""
+	_throw_feedback_timer = 0.0
+	_update_food_hotbar(false, true)
+	return grabbed
+
+
+func _throw_desktop_held_food() -> DinoFood:
+	var food := _desktop_held_food
+	_desktop_held_food = null
+	if not is_instance_valid(food):
+		return null
+
+	_throw_cd_timer = throw_cooldown
+	var origin_basis: Basis = camera.global_transform.basis if is_instance_valid(camera) else global_transform.basis
+	var spawn_pos: Vector3 = camera.global_position if is_instance_valid(camera) else (global_position + Vector3(0.0, 1.55, 0.0))
+	var aim_forward: Vector3 = (-origin_basis.z).normalized()
+	var aim_up: Vector3 = origin_basis.y.normalized()
+	var aim_right: Vector3 = origin_basis.x.normalized()
+
+	food.set_held(false, self, 1.0)
+	food.global_position = spawn_pos + aim_forward * 1.15 - aim_up * 0.14 + aim_right * 0.18
+	var player_vel_bonus: Vector3 = Vector3(velocity.x, maxf(0.0, velocity.y), velocity.z) * 0.35
+	food.linear_velocity = aim_forward * throw_speed + Vector3.UP * throw_arc_up + player_vel_bonus
+	food.angular_velocity = Vector3(
+		randf_range(-5.5, 5.5),
+		randf_range(-4.0, 4.0),
+		randf_range(-5.5, 5.5)
+	)
+	_throw_feedback_msg = "Carne lanzada" if food.food_type == DinoFood.DIET_MEAT else "Pasto lanzado"
+	_throw_feedback_timer = 0.85
+	_update_food_hotbar(true, true)
+	return food
+
+
+func _sync_desktop_held_food() -> void:
+	if not is_instance_valid(_desktop_held_food) or not is_instance_valid(camera):
+		return
+	var cam_xf := camera.global_transform
+	var target_pos := cam_xf.origin - cam_xf.basis.z * 0.82 - cam_xf.basis.y * 0.24 + cam_xf.basis.x * 0.34
+	var cur_scale := _desktop_held_food.scale
+	_desktop_held_food.global_position = target_pos
+	_desktop_held_food.global_basis = cam_xf.basis.orthonormalized().scaled(cur_scale)
+
+
+func _find_nearest_food_container(max_dist: float) -> ContenedorComida:
+	if not is_inside_tree():
+		return null
+	var origin: Vector3 = camera.global_position if is_instance_valid(camera) else global_position
+	var best: ContenedorComida = null
+	var best_d2: float = max_dist * max_dist
+	for node in get_tree().get_nodes_in_group("food_containers"):
+		var cont := node as ContenedorComida
+		if not is_instance_valid(cont) or cont.get_available_food_count() <= 0:
+			continue
+		var d2 := origin.distance_squared_to(cont.global_position + Vector3(0.0, 0.75, 0.0))
+		if d2 <= best_d2:
+			best_d2 = d2
+			best = cont
+	return best
+
+
+func _find_nearest_grabbable_world_food(max_dist: float) -> DinoFood:
+	if not is_inside_tree():
+		return null
+	var origin: Vector3 = camera.global_position if is_instance_valid(camera) else global_position
+	var best: DinoFood = null
+	var best_d2: float = max_dist * max_dist
+	for node in get_tree().get_nodes_in_group("dino_food"):
+		var f := node as DinoFood
+		if not is_instance_valid(f) or f.is_in_container or not f.is_grabbable_by_hand():
+			continue
+		var d2 := origin.distance_squared_to(f.global_position)
+		if d2 <= best_d2:
+			best_d2 = d2
+			best = f
+	return best
+
+
+func get_desktop_held_food() -> DinoFood:
+	return _desktop_held_food if is_instance_valid(_desktop_held_food) else null
+
 
 func select_food(food_type: String) -> void:
 	if food_type != DinoFood.DIET_MEAT and food_type != DinoFood.DIET_GRASS:
@@ -449,21 +568,37 @@ func _cleanup_thrown_food_queue() -> void:
 	_thrown_food_queue = valid_items
 
 func _update_food_hotbar(just_threw: bool = false, animate: bool = false) -> void:
-	var is_meat := (selected_food_type == DinoFood.DIET_MEAT)
+	var holding := is_instance_valid(_desktop_held_food)
+	var is_meat := (_desktop_held_food.food_type == DinoFood.DIET_MEAT) if holding else (selected_food_type == DinoFood.DIET_MEAT)
 	if slot_meat:
+		slot_meat.visible = allow_desktop_direct_spawn
 		slot_meat.add_theme_stylebox_override("panel", _style_meat_active if is_meat else _style_slot_inactive)
 		slot_meat.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_meat else Color(1.0, 1.0, 1.0, 0.62)
 	if key_meat:
 		key_meat.add_theme_stylebox_override("panel", _style_key_meat if is_meat else _style_key_idle)
 
 	if slot_grass:
+		slot_grass.visible = allow_desktop_direct_spawn
 		slot_grass.add_theme_stylebox_override("panel", _style_grass_active if not is_meat else _style_slot_inactive)
 		slot_grass.modulate = Color(1.0, 1.0, 1.0, 1.0) if not is_meat else Color(1.0, 1.0, 1.0, 0.62)
 	if key_grass:
 		key_grass.add_theme_stylebox_override("panel", _style_key_grass if not is_meat else _style_key_idle)
 
 	if throw_hint_label:
-		if just_threw:
+		if not allow_desktop_direct_spawn:
+			if holding:
+				throw_hint_label.text = "Lanzar carne" if is_meat else "Lanzar pasto"
+				throw_hint_label.modulate = Color(1.0, 0.72, 0.58) if is_meat else Color(0.58, 1.0, 0.65)
+			elif _throw_feedback_timer > 0.0 and _throw_feedback_msg != "":
+				throw_hint_label.text = _throw_feedback_msg
+				throw_hint_label.modulate = Color(1.0, 0.78, 0.48) if not just_threw else (Color(1.0, 0.72, 0.58) if is_meat else Color(0.58, 1.0, 0.65))
+			elif _find_nearest_food_container(desktop_pickup_range) != null:
+				throw_hint_label.text = "Agarrar comida del contenedor"
+				throw_hint_label.modulate = Color(0.66, 0.98, 0.72)
+			else:
+				throw_hint_label.text = "Toma comida de un contenedor"
+				throw_hint_label.modulate = Color(0.96, 0.98, 1.0, 0.94)
+		elif just_threw:
 			throw_hint_label.text = "Carne lanzada" if is_meat else "Pasto lanzado"
 			throw_hint_label.modulate = Color(1.0, 0.72, 0.58) if is_meat else Color(0.58, 1.0, 0.65)
 		else:
@@ -471,13 +606,13 @@ func _update_food_hotbar(just_threw: bool = false, animate: bool = false) -> voi
 			throw_hint_label.modulate = Color(0.96, 0.98, 1.0, 0.94)
 
 	if key_throw:
-		if just_threw:
+		if just_threw or holding:
 			key_throw.add_theme_stylebox_override("panel", _style_key_meat if is_meat else _style_key_grass)
 		else:
 			key_throw.add_theme_stylebox_override("panel", _style_key_idle)
 
 	if animate:
-		if just_threw:
+		if just_threw or not allow_desktop_direct_spawn:
 			_pop_ui_node(throw_action)
 		else:
 			_pop_ui_node(slot_meat if is_meat else slot_grass)
@@ -544,11 +679,16 @@ func _physics_process(delta: float) -> void:
 		if _throw_feedback_timer <= 0.0:
 			_update_food_hotbar(false)
 
-	# Monitor de rendimiento y optimización de animaciones en FOV
+	# Monitor de rendimiento y actualización de prompt contextual de contenedores
 	_perf_timer -= delta
 	if _perf_timer <= 0.0:
 		_perf_timer = 0.20
 		_update_perf_label()
+		if not is_vr_active and not allow_desktop_direct_spawn:
+			_update_food_hotbar(false)
+
+	if not is_vr_active and is_instance_valid(_desktop_held_food):
+		_sync_desktop_held_food()
 
 	if is_vr_active:
 		_process_vr_turning(delta)
