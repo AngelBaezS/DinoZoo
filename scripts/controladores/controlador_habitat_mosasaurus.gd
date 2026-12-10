@@ -36,6 +36,7 @@ const PRESET_CATWALK_TARGET = Vector3(0.0, -7.0, 0.0)
 func _ready() -> void:
 	var enclosure := _get_enclosure_node()
 	SunkenMarineEnclosure.prepare_sunken_enclosure(enclosure, INNER_RAILING_LIMIT)
+	_setup_aquatic_visuals()
 
 	if Engine.is_editor_hint():
 		set_process(false)
@@ -44,7 +45,6 @@ func _ready() -> void:
 		return
 
 	SunkenMarineEnclosure.setup_sunken_collisions(enclosure)
-	_setup_aquatic_visuals()
 
 	# Si no hay cámara o si este hábitat está instanciado dentro de otra escena (ej. escenario principal),
 	# desactivar completamente cualquier procesamiento o control para no interferir con el jugador.
@@ -75,7 +75,9 @@ func _setup_aquatic_visuals() -> void:
 			Color(0.08, 0.58, 0.86),
 			Color(0.04, 0.32, 0.64),
 			Color(0.76, 0.98, 1.0),
-			1.25
+			1.25,
+			12.0,
+			4
 		)
 
 func _set_camera_view(pos: Vector3, target: Vector3) -> void:

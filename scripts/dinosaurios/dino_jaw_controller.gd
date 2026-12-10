@@ -43,6 +43,7 @@ const SPECIES_PROFILES := {
 }
 
 var _skeleton: Skeleton3D
+var _anim_player: AnimationPlayer
 var _bone_jaw: int = -1
 var _jaw_rest_q: Quaternion = Quaternion.IDENTITY
 
@@ -86,6 +87,7 @@ func setup(skeleton: Skeleton3D, species_key: String, anim_player: AnimationPlay
 	_time = randf_range(0.0, 20.0)
 	_occ_cooldown = randf_range(11.0, 26.0)
 	_occ_active = false
+	_anim_player = anim_player
 
 	# Conectar directamente a mixer_applied para garantizar que la mandíbula
 	# siempre se aplique DESPUÉS del AnimationPlayer sin importar el orden del árbol
@@ -113,7 +115,8 @@ static func infer_mode_from_anim(anim_player: AnimationPlayer) -> int:
 	if "comer" in an and not ("buscar" in an):
 		return Mode.EAT
 	if "rugir" in an or "coletear" in an or "cornada" in an or "pescar" in an \
-		or "embestida" in an or "salto" in an or "llamado" in an or "cabezazo" in an:
+		or "embestida" in an or "salto" in an or "llamado" in an or "cabezazo" in an \
+		or "alerta" in an or "respirar" in an or "amenaza" in an or "tomar" in an:
 		return Mode.ROAR
 	return Mode.CLOSED
 
@@ -122,10 +125,16 @@ func update(delta: float, explicit_mode: int = Mode.CLOSED, anim_player: Animati
 	if not is_valid():
 		return
 	_time += delta
+	if anim_player != null:
+		_anim_player = anim_player
 
 	var mode := explicit_mode
-	if mode == Mode.CLOSED and anim_player != null:
-		mode = infer_mode_from_anim(anim_player)
+	if mode == Mode.CLOSED and _anim_player != null:
+		mode = infer_mode_from_anim(_anim_player)
+
+	var anim_u: float = -1.0
+	if is_instance_valid(_anim_player) and _anim_player.is_playing() and _anim_player.current_animation_length > 0.05:
+		anim_u = clampf(_anim_player.current_animation_position / _anim_player.current_animation_length, 0.0, 1.0)
 
 	var target_open_deg: float = 0.0
 	var blend_speed: float = 6.5
@@ -133,18 +142,35 @@ func update(delta: float, explicit_mode: int = Mode.CLOSED, anim_player: Animati
 	match mode:
 		Mode.EAT:
 			_occ_active = false
-			# Masticación rítmica orgánica (abre y cierra con cadencia natural)
-			var chew_wave := sin(_time * 4.8)
-			var chew_01 := pow(maxf(0.0, chew_wave), 0.75)
-			target_open_deg = max_open_deg * (0.12 + 0.62 * chew_01)
-			blend_speed = 9.5
+			# Masticación y mordida orgánica sincronizada con el clip (anticipa abriendo -> muerde -> mastica)
+			if anim_u >= 0.0:
+				var bite_env := pow(sin(anim_u * PI), 0.7)
+				var chomp := maxf(0.0, sin(anim_u * TAU * 3.0 - 0.5))
+				target_open_deg = max_open_deg * (0.14 + 0.68 * bite_env * pow(chomp, 0.75))
+			else:
+				var chew_wave := sin(_time * 4.8)
+				var chew_01 := pow(maxf(0.0, chew_wave), 0.75)
+				target_open_deg = max_open_deg * (0.12 + 0.62 * chew_01)
+			blend_speed = 11.0
 
 		Mode.ROAR:
 			_occ_active = false
-			# Apertura expresiva en animaciones puntuales (rugir, embestir, pescar, amenaza, llamado)
-			var pulse := 0.80 + 0.20 * sin(_time * 3.4)
-			target_open_deg = max_open_deg * pulse
-			blend_speed = 7.5
+			# 3 fases dramáticas: anticipación (0..18%), explosión vocal con temblor (18..72%), cierre gradual
+			if anim_u >= 0.0:
+				var roar_curve := 0.0
+				if anim_u < 0.18:
+					roar_curve = lerpf(0.05, 0.22, anim_u / 0.18)
+				elif anim_u < 0.72:
+					var p := (anim_u - 0.18) / 0.54
+					roar_curve = 0.88 + 0.12 * sin(p * PI) + 0.07 * sin(_time * 22.0)
+				else:
+					var c := (anim_u - 0.72) / 0.28
+					roar_curve = lerpf(0.85, 0.08, smoothstep(0.0, 1.0, c))
+				target_open_deg = max_open_deg * clampf(roar_curve, 0.0, 1.08)
+			else:
+				var pulse := 0.84 + 0.16 * sin(_time * 4.2) + 0.06 * sin(_time * 22.0)
+				target_open_deg = max_open_deg * clampf(pulse, 0.0, 1.08)
+			blend_speed = 9.5
 
 		Mode.CHASE:
 			_occ_active = false

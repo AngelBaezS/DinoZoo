@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/libreria_assets/props/mobiliario/materiales/mat_madera_parque.tres" id="1_wood"]
+[ext_resource type="Material" path="res://assets/libreria_assets/props/mobiliario/materiales/mat_hierro_forjado.tres" id="2_iron"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_body"]
+material = ExtResource("1_wood")
+top_radius = 0.24
+bottom_radius = 0.22
+height = 0.72
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_band"]
+material = ExtResource("2_iron")
+top_radius = 0.252
+bottom_radius = 0.252
+height = 0.06
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dome"]
+material = ExtResource("2_iron")
+top_radius = 0.16
+bottom_radius = 0.255
+height = 0.16
+radial_segments = 16
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_bin"]
+radius = 0.27
+height = 0.90
+
+[node name="PropBoteBasura" type="StaticBody3D" groups=["park_furniture"]]
+collision_layer = 1
+collision_mask = 3
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.37, 0)
+mesh = SubResource("CylinderMesh_body")
+
+[node name="BottomBand" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("CylinderMesh_band")
+
+[node name="TopBand" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, 0)
+mesh = SubResource("CylinderMesh_band")
+
+[node name="Lid" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+mesh = SubResource("CylinderMesh_dome")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("CylinderShape3D_bin")

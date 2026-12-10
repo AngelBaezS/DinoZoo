@@ -1,0 +1,24 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://djpfaa178ilhp"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_iron"]
+frequency = 0.14
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_iron"]
+width = 128
+height = 128
+noise = SubResource("FastNoiseLite_iron")
+seamless = true
+as_normal_map = true
+bump_strength = 2.2
+
+[resource]
+resource_name = "HierroForjadoPBR"
+albedo_color = Color(0.11, 0.12, 0.14, 1)
+metallic = 0.85
+roughness = 0.36
+normal_enabled = true
+normal_scale = 0.35
+normal_texture = SubResource("NoiseTexture2D_iron")
+uv1_scale = Vector3(3, 3, 3)
+uv1_triplanar = true

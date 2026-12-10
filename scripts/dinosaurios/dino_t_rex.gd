@@ -19,7 +19,7 @@ extends CharacterBody3D
 @export_group("Cinemática y Velocidades")
 @export var walk_anim_speed: float = 0.90        # Cadencia imponente de patrulla territorial
 @export var run_anim_speed: float = 1.15         # Cadencia de embestida / carga hacia la presa
-@export var stride_speed_ratio: float = 0.4    # Factor medido: pisada a 0.952 m/s (0.90 * 0.952 = 0.857 m/s, deriva 0.025 m/s)
+@export var stride_speed_ratio: float = 1.62    # Factor calibrado exacto con pisada IK del modelo (0.366 * 6.1 / (0.56 * 2.46s))
 @export var run_stride_ratio: float = 4.40      # Factor calibrado con el ciclo de carrera (~4.85 m/s a 1.0x y escala 5.0)
 @export var turn_speed: float = 0.55             # Velocidad angular (rad/s) con inercia de therópodo pesado
 @export var gravity: float = 9.8
@@ -121,6 +121,10 @@ var _jaw_open_factor: float = 0.0
 # Estado dinámico de adaptación al terreno
 var _current_slope_pitch: float = 0.0
 var _current_slope_roll: float = 0.0
+var _slope_probe_timer: float = 0.0
+var _target_slope_pitch: float = 0.0
+var _target_slope_roll: float = 0.0
+var _target_ground_y_offset: float = 0.0
 var _current_ground_y_offset: float = 0.0
 
 # Sistema dinámico de evasión de obstáculos
@@ -175,6 +179,8 @@ func _init_components() -> void:
 				if anim:
 					anim.loop_mode = Animation.LOOP_LINEAR
 		_create_run_loop_clip()
+		if _anim_player.has_signal("mixer_applied") and not _anim_player.mixer_applied.is_connected(_apply_procedural_overlay):
+			_anim_player.mixer_applied.connect(_apply_procedural_overlay)
 
 func _create_run_loop_clip() -> void:
 	if not _anim_player or _anim_player.has_animation("TRex_Correr_Loop"):
@@ -791,11 +797,11 @@ func _handle_animation_playback() -> void:
 			var real_h_speed := Vector2(velocity.x, velocity.z).length()
 			var synced := clampf(real_h_speed / maxf(run_stride_ratio, 0.01), 0.65, run_anim_speed * 1.25)
 			var run_clip := "TRex_Correr_Loop" if (_anim_player and _anim_player.has_animation("TRex_Correr_Loop")) else "TRex_Caminar_Correr_Tomar"
-			_play_anim(run_clip, 0.20, synced)
+			_play_anim(run_clip, 0.25, synced)
 		State.FEEDING_CARCASS:
 			_play_anim("TRex_Comer", 0.25, 1.0)
 		State.TERRITORIAL_ROAR:
-			_play_anim("TRex_Rugir", 0.20, 1.0)
+			_play_anim("TRex_Rugir", 0.25, 1.0)
 
 func _play_anim(anim_name: String, blend_time: float, spd: float) -> void:
 	if not _anim_player:
@@ -866,10 +872,6 @@ func _process(delta: float) -> void:
 		visual_model.transform.basis = (slope_rot * base_yaw).scaled(Vector3(5.0, 5.0, 5.0))
 		visual_model.position.y = _current_ground_y_offset
 
-	if not _skeleton:
-		return
-
-	_apply_procedural_animations()
 
 func _steer_towards(target_world_pos: Vector3) -> float:
 	var to_tgt = (target_world_pos - global_position)
@@ -881,69 +883,87 @@ func _steer_towards(target_world_pos: Vector3) -> float:
 	var cross_y = fwd.cross(to_tgt.normalized()).y
 	return clampf(cross_y * 1.6, -1.0, 1.0)
 
-# ==============================================================================
-# APLICACIÓN DE HUESOS PROCEDURALES
-# ==============================================================================
-func _apply_procedural_animations() -> void:
-	# A. Cabeza y Cuello (Seguimiento horizontal y vertical)
-	var yaw_head = _turn_factor * deg_to_rad(head_yaw_max)
-	var pitch_head = _pitch_factor * deg_to_rad(head_pitch_max)
-	var slope_comp_head = -_current_slope_pitch * slope_head_compensate_ratio
+
+func _apply_procedural_overlay() -> void:
+	if not _skeleton or not is_in_view:
+		return
+
+	var is_action := (current_state in [State.FEEDING_CARCASS, State.TERRITORIAL_ROAR, State.SNIFF_TRACKING])
+	var is_charge := (current_state == State.CHARGE_PREY)
+	var head_w := 0.08 if is_action else (0.35 if is_charge else 0.45)
+	var body_w := 0.0 if is_action else (0.25 if is_charge else 0.30)
+	var tail_w := 0.0 if is_action else (0.20 if is_charge else 0.28)
+
+	# A. Cabeza y Cuello (Seguimiento aditivo sobre pose de Blender)
+	var yaw_head = _turn_factor * deg_to_rad(head_yaw_max) * head_w
+	var pitch_head = _pitch_factor * deg_to_rad(head_pitch_max) * head_w
+	var slope_comp_head = -_current_slope_pitch * slope_head_compensate_ratio * head_w
 
 	_apply_bone_rotation(_bone_head, _head_rest_q, pitch_head + slope_comp_head, yaw_head)
 
 	# B. Mandíbula (Cerrada en reposo/caminata; abre en mordidas, rugidos, caza o de vez en cuando)
 	_jaw_ctrl.apply()
 
-	# C. Flexión de Columna y Pecho (Curvatura en giros y peralte)
-	var yaw_chest = _turn_factor * deg_to_rad(chest_yaw_max)
-	var yaw_spine = _turn_factor * deg_to_rad(spine_yaw_max)
-	var bank_roll = -_turn_factor * deg_to_rad(bank_roll_max)
+	# C. Flexión de Columna y Pecho (Aditiva, desactivada en acciones dramáticas para lucir Blender)
+	if body_w > 0.01:
+		var yaw_chest = _turn_factor * deg_to_rad(chest_yaw_max) * body_w
+		var yaw_spine = _turn_factor * deg_to_rad(spine_yaw_max) * body_w
+		var bank_roll = -_turn_factor * deg_to_rad(bank_roll_max) * body_w
 
-	_apply_bone_rotation(_bone_chest, _chest_rest_q, -_current_slope_pitch * 0.15, yaw_chest, bank_roll)
-	_apply_bone_rotation(_bone_spine, _spine_rest_q, -_current_slope_pitch * 0.10, yaw_spine, bank_roll * 0.6)
+		_apply_bone_rotation(_bone_chest, _chest_rest_q, -_current_slope_pitch * 0.12 * body_w, yaw_chest, bank_roll)
+		_apply_bone_rotation(_bone_spine, _spine_rest_q, -_current_slope_pitch * 0.08 * body_w, yaw_spine, bank_roll * 0.6)
 
-	# D. Sistema de Contrapeso y Ondulación de Cola (9 Vértebras)
-	# En un therópodo bípedo: cuando el cráneo gira a la izquierda, la cola gira a la derecha como contrapeso!
-	var is_moving = (velocity.length_squared() > 0.05)
-	var sway_mult = 1.35 if is_moving else 0.70
-	var counter_balance = -_turn_factor * deg_to_rad(tail_counterweight_deg)
-	var slope_tail_pitch = -_current_slope_pitch * slope_tail_balance_ratio
+	# D. Contrapeso y Ondulación Aditiva de Cola (9 Vértebras)
+	if tail_w > 0.01:
+		var is_moving = (velocity.length_squared() > 0.05)
+		var sway_mult = (1.15 if is_moving else 0.55) * tail_w
+		var counter_balance = -_turn_factor * deg_to_rad(tail_counterweight_deg) * tail_w
+		var slope_tail_pitch = -_current_slope_pitch * slope_tail_balance_ratio * tail_w
 
-	for i in range(_tail_bones.size()):
-		var b_idx = _tail_bones[i]
-		var rest_q = _tail_rest_q[i]
-		var vertebra_ratio = float(i + 1) / float(_tail_bones.size())
+		for i in range(_tail_bones.size()):
+			var b_idx = _tail_bones[i]
+			var rest_q = _tail_rest_q[i]
+			var vertebra_ratio = float(i + 1) / float(_tail_bones.size())
 
-		# Desfase de onda sinusoidal traveling-wave
-		var phase = _time_accum * tail_sway_speed - (i * 0.35)
-		var sway_yaw = sin(phase) * deg_to_rad(tail_sway_deg * (0.6 + vertebra_ratio * 0.9) * sway_mult)
+			var phase = _time_accum * tail_sway_speed - (i * 0.35)
+			var sway_yaw = sin(phase) * deg_to_rad(tail_sway_deg * (0.5 + vertebra_ratio * 0.7) * sway_mult)
 
-		# Contrapeso therópodo acumulativo
-		var yaw_final = sway_yaw + counter_balance * (0.4 + vertebra_ratio * 0.8)
-		var pitch_final = slope_tail_pitch * (0.5 + vertebra_ratio * 0.7)
+			var yaw_final = sway_yaw + counter_balance * (0.4 + vertebra_ratio * 0.7)
+			var pitch_final = slope_tail_pitch * (0.4 + vertebra_ratio * 0.6)
 
-		_apply_tail_rotation(b_idx, rest_q, pitch_final, yaw_final)
+			_apply_tail_rotation(b_idx, rest_q, pitch_final, yaw_final)
 
-func _apply_bone_rotation(bone_idx: int, rest_q: Quaternion, pitch_rad: float, yaw_rad: float, roll_rad: float = 0.0) -> void:
+func _apply_bone_rotation(bone_idx: int, _rest_q: Quaternion, pitch_rad: float, yaw_rad: float, roll_rad: float = 0.0) -> void:
 	if bone_idx < 0:
 		return
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	var q_roll = Quaternion(Vector3.UP, roll_rad)
-	_skeleton.set_bone_pose_rotation(bone_idx, rest_q * (q_pitch * q_roll * q_yaw))
+	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	var q_roll = Quaternion((inv_b * Vector3.FORWARD).normalized(), roll_rad)
+	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * (q_pitch * q_roll * q_yaw))
 
-func _apply_tail_rotation(bone_idx: int, rest_q: Quaternion, pitch_rad: float, yaw_rad: float) -> void:
+func _apply_tail_rotation(bone_idx: int, _rest_q: Quaternion, pitch_rad: float, yaw_rad: float) -> void:
 	if bone_idx < 0:
 		return
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	_skeleton.set_bone_pose_rotation(bone_idx, rest_q * (q_pitch * q_yaw))
+	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * (q_pitch * q_yaw))
 
 # ==============================================================================
 # ADAPTACIÓN A PENDIENTES DEL TERRENO
 # ==============================================================================
 func _update_surface_slope(delta: float) -> void:
+	_slope_probe_timer -= delta
+	if _slope_probe_timer > 0.0:
+		var b_skip = clampf(delta * slope_smooth_speed, 0.0, 1.0)
+		_current_slope_pitch = lerp_angle(_current_slope_pitch, _target_slope_pitch, b_skip)
+		_current_slope_roll = lerp_angle(_current_slope_roll, _target_slope_roll, b_skip)
+		_current_ground_y_offset = lerpf(_current_ground_y_offset, _target_ground_y_offset, b_skip)
+		return
+	_slope_probe_timer = 0.15 + randf() * 0.04
 	var space_state = get_world_3d().direct_space_state
 	if not space_state:
 		return
@@ -993,6 +1013,9 @@ func _update_surface_slope(delta: float) -> void:
 	target_y_offset = clampf(target_y_offset, -0.6, 0.6)
 
 	var blend_factor = clampf(delta * slope_smooth_speed, 0.0, 1.0)
+	_target_slope_pitch = target_pitch
+	_target_slope_roll = target_roll
+	_target_ground_y_offset = target_y_offset
 	_current_slope_pitch = lerp_angle(_current_slope_pitch, target_pitch, blend_factor)
 	_current_slope_roll = lerp_angle(_current_slope_roll, target_roll, blend_factor)
 	_current_ground_y_offset = lerpf(_current_ground_y_offset, target_y_offset, blend_factor)

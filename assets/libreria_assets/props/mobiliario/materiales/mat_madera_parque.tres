@@ -1,0 +1,40 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c1g6y3jygnnui"]
+
+[sub_resource type="Gradient" id="Gradient_wood"]
+colors = PackedColorArray(0.32, 0.19, 0.09, 1, 0.52, 0.33, 0.17, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_wood_albedo"]
+frequency = 0.035
+domain_warp_enabled = true
+domain_warp_amplitude = 14.0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_wood_albedo"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_wood_albedo")
+color_ramp = SubResource("Gradient_wood")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_wood_normal"]
+frequency = 0.045
+domain_warp_enabled = true
+domain_warp_amplitude = 10.0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_wood_normal"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_wood_normal")
+seamless = true
+as_normal_map = true
+bump_strength = 4.5
+
+[resource]
+resource_name = "MaderaParquePBR"
+albedo_color = Color(0.95, 0.9, 0.84, 1)
+albedo_texture = SubResource("NoiseTexture2D_wood_albedo")
+roughness = 0.58
+normal_enabled = true
+normal_scale = 0.65
+normal_texture = SubResource("NoiseTexture2D_wood_normal")
+uv1_scale = Vector3(2.2, 0.6, 2.2)
+uv1_triplanar = true

@@ -14,6 +14,21 @@ script = ExtResource("1_titano_ctrl")
 
 [node name="Enclosure" parent="." unique_id=648600109 instance=ExtResource("3_enclosure")]
 
+
+[node name="Access_Road" parent="Enclosure" index="0"]
+visible = false
+
+[node name="Bush_Outer_1" parent="Enclosure" index="13"]
+visible = false
+
+[node name="Bush_Outer_2" parent="Enclosure" index="14"]
+visible = false
+
+[node name="Diorama_Base_Sides" parent="Enclosure" index="29"]
+visible = false
+
+[node name="Outer_Lawn_Border" parent="Enclosure" index="44"]
+visible = false
 [node name="DinoTitanosaurus" parent="." unique_id=1066525056 instance=ExtResource("2_titano_dino")]
 transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, -14, 0.12, 15)
 
@@ -34,3 +49,5 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -45.5, 0, 6.5)
 species_id = "titanosaurus"
 plaque_texture = ExtResource("91_plaque")
 accent_color = Color(0.165, 0.482, 0.31, 1)
+
+[editable path="Enclosure"]

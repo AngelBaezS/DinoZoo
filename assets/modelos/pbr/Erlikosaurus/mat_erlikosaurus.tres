@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materiales/shaders/dino_stylized_pbr.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/modelos/pbr/Erlikosaurus/Erlikosaurus_albedo.png" id="2_albedo"]
+[ext_resource type="Texture2D" path="res://assets/modelos/pbr/Erlikosaurus/Erlikosaurus_normal.png" id="3_normal"]
+[ext_resource type="Texture2D" path="res://assets/modelos/pbr/Erlikosaurus/Erlikosaurus_orm.png" id="4_orm"]
+
+[resource]
+resource_name = "Erlikosaurus_Mat"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_tex = ExtResource("2_albedo")
+shader_parameter/normal_tex = ExtResource("3_normal")
+shader_parameter/orm_tex = ExtResource("4_orm")
+shader_parameter/normal_scale = 0.64
+shader_parameter/color_lift = 1.16
+shader_parameter/color_saturation = 1.18
+shader_parameter/ao_strength = 0.40
+shader_parameter/roughness_bias = 0.08
+shader_parameter/wrap_amount = 0.22
+shader_parameter/toon_blend = 0.52
+shader_parameter/toon_softness = 0.34
+shader_parameter/shadow_tint = Color(0.28, 0.36, 0.52, 1)
+shader_parameter/rim_strength = 0.26
+shader_parameter/rim_color = Color(0.95, 0.97, 0.88, 1)
+shader_parameter/wet_clearcoat = 0.0

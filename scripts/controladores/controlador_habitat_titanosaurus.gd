@@ -1,3 +1,4 @@
+@tool
 extends Node3D
 
 @onready var titano: DinoTitanosaurus = get_node_or_null("DinoTitanosaurus")
@@ -32,6 +33,13 @@ const PRESET_RIVER_TOWER_TARGET = Vector3(8.0, 6.0, -27.5)
 var pond_water_shader: Shader = preload("res://materiales/shaders/pond_water.gdshader")
 
 func _ready() -> void:
+	_trim_river_to_enclosure()
+	if Engine.is_editor_hint():
+		set_process(false)
+		set_process_unhandled_input(false)
+		set_process_input(false)
+		return
+
 	_setup_enclosure_collisions()
 	_setup_river_water()
 
@@ -50,6 +58,112 @@ func _ready() -> void:
 
 	_set_camera_view(PRESET_OVERVIEW_POS, PRESET_OVERVIEW_TARGET)
 	_update_cam_label("Modo Sandbox Libre (WASD + Espacio/Shift)")
+
+func _trim_river_to_enclosure() -> void:
+	var enclosure = get_node_or_null("Enclosure")
+	if not enclosure:
+		return
+	var meshes: Array[MeshInstance3D] = []
+	_gather_meshes(enclosure, meshes)
+	for m in meshes:
+		if m.name.begins_with("River_Water") and not m.has_meta("_river_trimmed"):
+			_clip_mesh_xz(m, 37.8)
+			m.set_meta("_river_trimmed", true)
+
+
+func _clip_mesh_xz(mi: MeshInstance3D, limit: float) -> void:
+	var src_mesh := mi.mesh
+	if src_mesh == null:
+		return
+	var new_mesh := ArrayMesh.new()
+	var kept_any := false
+	for s in range(src_mesh.get_surface_count()):
+		var arrays := src_mesh.surface_get_arrays(s)
+		if arrays.is_empty():
+			continue
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array else PackedVector3Array()
+		if verts.is_empty():
+			continue
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays.size() > Mesh.ARRAY_NORMAL and arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays.size() > Mesh.ARRAY_TEX_UV and arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays.size() > Mesh.ARRAY_INDEX and arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+		var has_normals := normals.size() == verts.size()
+		var has_uvs := uvs.size() == verts.size()
+		var out_verts := PackedVector3Array()
+		var out_normals := PackedVector3Array()
+		var out_uvs := PackedVector2Array()
+		@warning_ignore("integer_division")
+		var tri_count := (indices.size() / 3) if not indices.is_empty() else (verts.size() / 3)
+		for t in range(tri_count):
+			var i0 := indices[t * 3] if not indices.is_empty() else (t * 3)
+			var i1 := indices[t * 3 + 1] if not indices.is_empty() else (t * 3 + 1)
+			var i2 := indices[t * 3 + 2] if not indices.is_empty() else (t * 3 + 2)
+			var poly := [
+				{"p": verts[i0], "n": normals[i0] if has_normals else Vector3.UP, "u": uvs[i0] if has_uvs else Vector2.ZERO},
+				{"p": verts[i1], "n": normals[i1] if has_normals else Vector3.UP, "u": uvs[i1] if has_uvs else Vector2.ZERO},
+				{"p": verts[i2], "n": normals[i2] if has_normals else Vector3.UP, "u": uvs[i2] if has_uvs else Vector2.ZERO},
+			]
+			for plane in range(4):
+				var next_poly: Array = []
+				var count := poly.size()
+				for k in range(count):
+					var cur: Dictionary = poly[k]
+					var nxt: Dictionary = poly[(k + 1) % count]
+					var dc := _plane_dist(cur["p"] as Vector3, plane, limit)
+					var dn := _plane_dist(nxt["p"] as Vector3, plane, limit)
+					if dc >= 0.0:
+						next_poly.append(cur)
+						if dn < 0.0:
+							next_poly.append(_lerp_v(cur, nxt, dc / (dc - dn)))
+					elif dn >= 0.0:
+						next_poly.append(_lerp_v(cur, nxt, dc / (dc - dn)))
+				poly = next_poly
+				if poly.size() < 3:
+					break
+			if poly.size() >= 3:
+				for k in range(1, poly.size() - 1):
+					for vdict in [poly[0], poly[k], poly[k + 1]]:
+						out_verts.append(vdict["p"])
+						if has_normals:
+							out_normals.append(vdict["n"])
+						if has_uvs:
+							out_uvs.append(vdict["u"])
+		if out_verts.is_empty():
+			continue
+		var out_arrays := []
+		out_arrays.resize(Mesh.ARRAY_MAX)
+		out_arrays[Mesh.ARRAY_VERTEX] = out_verts
+		if has_normals:
+			out_arrays[Mesh.ARRAY_NORMAL] = out_normals
+		if has_uvs:
+			out_arrays[Mesh.ARRAY_TEX_UV] = out_uvs
+		var surf_idx := new_mesh.get_surface_count()
+		new_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+		var mat := mi.get_active_material(s)
+		if mat == null:
+			mat = src_mesh.surface_get_material(s)
+		if mat != null:
+			new_mesh.surface_set_material(surf_idx, mat)
+		kept_any = true
+	if kept_any:
+		mi.mesh = new_mesh
+
+
+func _plane_dist(p: Vector3, plane: int, limit: float) -> float:
+	match plane:
+		0: return p.x + limit
+		1: return limit - p.x
+		2: return p.z + limit
+		_: return limit - p.z
+
+
+func _lerp_v(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	return {
+		"p": (a["p"] as Vector3).lerp(b["p"] as Vector3, t),
+		"n": ((a["n"] as Vector3).lerp(b["n"] as Vector3, t)).normalized(),
+		"u": (a["u"] as Vector2).lerp(b["u"] as Vector2, t),
+	}
+
 
 func _setup_river_water() -> void:
 	var enclosure = get_node_or_null("Enclosure")
@@ -84,7 +198,7 @@ func _setup_enclosure_collisions() -> void:
 	var solid_prefixes = [
 		"Catwalk_Stairs", 		"Deck", 		"Stair_Ramp", 		"Enclosure_Terrain", "Fence", "Canyon_Cliff", "Cave",
 		"Cliff_Talus", "Observation_Skywalk", "Watchtower",
-		"Feeding_Tower", "Main_Gate", "Floodgate", "Diorama_Base", "Lawn_Outer", "Outer_Lawn_Border", "Road", "Access_Road", "Verge_Inner", "Curb"
+		"Feeding_Tower", "Main_Gate", "Floodgate"
 	]
 	var meshes: Array[MeshInstance3D] = []
 	_gather_meshes(enclosure, meshes)
@@ -95,6 +209,8 @@ func _setup_enclosure_collisions() -> void:
 			break
 	for m in meshes:
 		if has_stair_ramp and (m.name.begins_with("Deck_Stairs") or m.name.begins_with("Catwalk_Stairs")):
+			continue
+		if not m.visible and not m.name.begins_with("Stair_Ramp"):
 			continue
 		for prefix in solid_prefixes:
 			if m.name.begins_with(prefix):

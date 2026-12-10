@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/libreria_assets/props/mobiliario/materiales/mat_madera_parque.tres" id="1_wood"]
+[ext_resource type="Material" path="res://assets/libreria_assets/props/mobiliario/materiales/mat_hierro_forjado.tres" id="2_iron"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_top"]
+material = ExtResource("1_wood")
+top_radius = 0.56
+bottom_radius = 0.56
+height = 0.045
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rim"]
+material = ExtResource("2_iron")
+top_radius = 0.585
+bottom_radius = 0.585
+height = 0.032
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pedestal"]
+material = ExtResource("2_iron")
+top_radius = 0.055
+bottom_radius = 0.085
+height = 0.72
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="BoxMesh_foot_bar"]
+material = ExtResource("2_iron")
+size = Vector3(0.76, 0.045, 0.07)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_table"]
+radius = 0.585
+height = 0.78
+
+[node name="PropMesaParque" type="StaticBody3D" groups=["park_furniture"]]
+collision_layer = 1
+collision_mask = 3
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="IronRim" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.735, 0)
+mesh = SubResource("CylinderMesh_rim")
+
+[node name="WoodTop" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.745, 0)
+mesh = SubResource("CylinderMesh_top")
+
+[node name="Pedestal" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.37, 0)
+mesh = SubResource("CylinderMesh_pedestal")
+
+[node name="FootX" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+mesh = SubResource("BoxMesh_foot_bar")
+
+[node name="FootZ" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.025, 0)
+mesh = SubResource("BoxMesh_foot_bar")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39, 0)
+shape = SubResource("CylinderShape3D_table")

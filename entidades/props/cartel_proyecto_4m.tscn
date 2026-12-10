@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/carteles/cartel_proyecto_dinozoomi.png" id="1_proyecto_tex"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stone"]
+albedo_color = Color(0.470588, 0.458824, 0.431373, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_pedestal"]
+material = SubResource("StandardMaterial3D_stone")
+size = Vector3(6.0, 0.36, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_steel"]
+albedo_color = Color(0.172549, 0.196078, 0.219608, 1)
+metallic = 0.4
+roughness = 0.48
+
+[sub_resource type="BoxMesh" id="BoxMesh_post"]
+material = SubResource("StandardMaterial3D_steel")
+size = Vector3(0.18, 3.52, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_beam"]
+material = SubResource("StandardMaterial3D_steel")
+size = Vector3(5.68, 0.14, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.24, 0.17, 0.115, 1)
+roughness = 0.72
+
+[sub_resource type="BoxMesh" id="BoxMesh_frame"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(5.62, 3.24, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_accent"]
+albedo_color = Color(0.12, 0.36, 0.17, 1)
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="BoxMesh_accent"]
+material = SubResource("StandardMaterial3D_accent")
+size = Vector3(5.62, 0.1, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_panel"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+albedo_texture = ExtResource("1_proyecto_tex")
+texture_filter = 5
+
+[sub_resource type="QuadMesh" id="QuadMesh_panel"]
+material = SubResource("StandardMaterial3D_panel")
+size = Vector2(5.352, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_roof"]
+albedo_color = Color(0.21, 0.145, 0.095, 1)
+roughness = 0.78
+
+[sub_resource type="BoxMesh" id="BoxMesh_roof"]
+material = SubResource("StandardMaterial3D_roof")
+size = Vector3(6.16, 0.14, 1.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sign"]
+size = Vector3(6.0, 4.0, 0.9)
+
+[node name="CartelProyecto4m" type="Node3D"]
+
+[node name="PedestalBase" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+mesh = SubResource("BoxMesh_pedestal")
+
+[node name="PostLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.82, 2.12, -0.04)
+mesh = SubResource("BoxMesh_post")
+
+[node name="PostRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.82, 2.12, -0.04)
+mesh = SubResource("BoxMesh_post")
+
+[node name="CrossBeamBottom" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.04)
+mesh = SubResource("BoxMesh_beam")
+
+[node name="DisplayPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.99863, 0.052336, 0, -0.052336, 0.99863, 0, 2.22, 0.04)
+
+[node name="FrameBack" type="MeshInstance3D" parent="DisplayPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.065)
+mesh = SubResource("BoxMesh_frame")
+
+[node name="AccentBar" type="MeshInstance3D" parent="DisplayPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, -0.055)
+mesh = SubResource("BoxMesh_accent")
+
+[node name="CartelPanel" type="MeshInstance3D" parent="DisplayPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.008)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_panel")
+
+[node name="CanopyRoof" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.994522, -0.104528, 0, 0.104528, 0.994522, 0, 3.93, 0.08)
+mesh = SubResource("BoxMesh_roof")
+
+[node name="SignCollider" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SignCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+shape = SubResource("BoxShape3D_sign")

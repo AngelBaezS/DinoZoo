@@ -447,9 +447,9 @@ func _apply_procedural_overlay() -> void:
 		return
 	_jaw_ctrl.apply()
 	var is_action := (current_state in [State.EAT_CHOMP, State.RAMMING_BURST, State.ALERT_SCENT])
-	var head_w := 0.15 if is_action else 0.55
-	var body_w := 0.0 if is_action else 0.45
-	var tail_w := 0.0 if current_state == State.RAMMING_BURST else (0.15 if is_action else 0.45)
+	var head_w := 0.08 if is_action else 0.50
+	var body_w := 0.0 if is_action else 0.40
+	var tail_w := 0.0 if current_state == State.RAMMING_BURST else (0.08 if is_action else 0.40)
 
 	var yaw_rad = _turn_factor * deg_to_rad(head_yaw_max) * head_w
 	var pitch_rad = -_pitch_factor * deg_to_rad(head_pitch_max) * head_w
@@ -460,8 +460,6 @@ func _apply_procedural_overlay() -> void:
 		var bank_roll = -_turn_factor * deg_to_rad(flipper_bank_deg) * body_w
 		_apply_bone_rotation(_bone_chest, _chest_rest_q, 0.0, _turn_factor * deg_to_rad(6.0) * body_w, bank_roll)
 		_apply_bone_rotation(_bone_spine, _spine_rest_q, 0.0, _turn_factor * deg_to_rad(4.0) * body_w, bank_roll * 0.5, true)
-	elif _bone_spine >= 0:
-		_skeleton.set_bone_pose_rotation(_bone_spine, _spine_rest_q)
 
 	if tail_w > 0.01:
 		var wave_1 = sin(_time_accum * tail_sway_speed) * deg_to_rad(tail_sway_deg * tail_w)
@@ -476,16 +474,18 @@ func _apply_procedural_overlay() -> void:
 func _apply_bone_rotation(bone_idx: int, rest_q: Quaternion, pitch_rad: float, yaw_rad: float, roll_rad: float = 0.0, additive: bool = true) -> void:
 	if bone_idx < 0: return
 	var base_q = _skeleton.get_bone_pose_rotation(bone_idx) if additive else rest_q
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	var q_roll = Quaternion(Vector3.UP, roll_rad)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	var q_roll = Quaternion((inv_b * Vector3.FORWARD).normalized(), roll_rad)
 	_skeleton.set_bone_pose_rotation(bone_idx, base_q * (q_pitch * q_roll * q_yaw))
 
 func _apply_tail_rotation(bone_idx: int, _rest_q: Quaternion, pitch_rad: float, yaw_rad: float) -> void:
 	if bone_idx < 0: return
 	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
 	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * (q_pitch * q_yaw))
 
 func _trigger_obstacle_turn(col_normal: Vector3) -> void:

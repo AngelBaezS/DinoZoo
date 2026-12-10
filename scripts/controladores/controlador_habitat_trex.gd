@@ -87,7 +87,7 @@ func _setup_enclosure_collisions() -> void:
 	var solid_prefixes = [
 		"Catwalk_Stairs", 		"Deck", 		"Stair_Ramp", 		"TRex_Terrain", "Fence", "Observation_Bunker", "Watchtower",
 		"Cave", "Stepped_Rock_Outcrop", "Dino_Carcass_Skeleton",
-		"FallenLog", "Bone_Pen_Fence", "Gate", "Lawn_Outer", "Outer_Lawn_Border", "Road", "Access_Road", "Curb", "Diorama_Base"
+		"FallenLog", "Bone_Pen_Fence", "Gate"
 	]
 	var meshes: Array[MeshInstance3D] = []
 	_gather_meshes(enclosure, meshes)
@@ -98,6 +98,8 @@ func _setup_enclosure_collisions() -> void:
 			break
 	for m in meshes:
 		if has_stair_ramp and (m.name.begins_with("Deck_Stairs") or m.name.begins_with("Catwalk_Stairs")):
+			continue
+		if not m.visible and not m.name.begins_with("Stair_Ramp"):
 			continue
 		for prefix in solid_prefixes:
 			if m.name.begins_with(prefix):

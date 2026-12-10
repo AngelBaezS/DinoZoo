@@ -19,11 +19,13 @@ extends RefCounted
 ## ============================================================================
 
 const CUTOUT_SHADER_PATH := "res://materiales/shaders/terrain_habitat_cutout.gdshader"
+const FORTNITE_GRASS_ALBEDO := preload("res://assets/ambiente/texturas/fortnite_grass_albedo.png")
+const FORTNITE_GRASS_NORMAL := preload("res://assets/ambiente/texturas/fortnite_grass_normal.png")
 const MAX_CUTOUTS := 32
 
 ## Margen hacia adentro del borde exterior del hábitat para que el faldón/bordillo
 ## del recinto encaje sin rendijas contra el terreno principal (0.18m).
-var cutout_inset: float = 0.18
+var cutout_inset: float = 0.25
 ## Margen hacia adentro del terreno interior hundido para el recorte FÍSICO (0.65m):
 ## deja la colisión del terreno principal intacta bajo bordes, aceras y césped exterior
 ## para evitar grietas o caídas al vacío al caminar cerca de cualquier hábitat.
@@ -46,8 +48,13 @@ var _orig_collision_faces: Dictionary = {}  # instance_id -> { "shape": ConcaveP
 var _last_cutouts: Array[Dictionary] = []
 
 const BASE_MESH_KEYWORDS := [
-	"terrain", "lawn", "curb", "pit_floor", "foundation",
-	"diorama_base", "main_perimeter", "access_road"
+	"enclosure_terrain", "terrain_mesh", "trex_terrain",
+	"fence_foundation", "pit_floor", "main_perimeter"
+]
+
+const IGNORED_OUTER_KEYWORDS := [
+	"outer_lawn", "lawn_outer", "diorama_base", "access_road",
+	"curb_outer", "curb_inner", "verge_inner", "outer_bush", "bush_outer"
 ]
 
 const DEPRESSED_INTERIOR_KEYWORDS := [
@@ -118,7 +125,7 @@ func _is_island_root(node: Node) -> bool:
 
 ## Recalcula y aplica los recortes visuales, físicos (en runtime) y limpieza de props
 ## para todos los hábitats actuales bajo `scene_root`.
-func refresh_cutouts(scene_root: Node3D, island_root: Node3D = null, carve_physics: bool = true) -> Dictionary:
+func refresh_cutouts(scene_root: Node3D, island_root: Node3D = null, carve_physics: bool = true, terrain_surface_y: float = 38.0) -> Dictionary:
 	var stats := {
 		"habitats": 0,
 		"props_hidden": 0,
@@ -145,7 +152,7 @@ func refresh_cutouts(scene_root: Node3D, island_root: Node3D = null, carve_physi
 		if not obb.is_empty():
 			cutouts.append(obb)
 		if carve_physics and not Engine.is_editor_hint():
-			var phys_obb := compute_habitat_physics_obb(hab)
+			var phys_obb := compute_habitat_physics_obb(hab, terrain_surface_y)
 			if not phys_obb.is_empty():
 				physics_cutouts.append(phys_obb)
 
@@ -263,12 +270,16 @@ func compute_habitat_obb(habitat: Node3D) -> Dictionary:
 		var mi := child as MeshInstance3D
 		if not is_instance_valid(mi) or not mi.mesh:
 			continue
+		if not mi.is_visible_in_tree():
+			continue
 		if bool(mi.get_meta("_sunken_hidden", false)):
 			continue
 		if _is_inside_dynamic_node(mi, habitat):
 			continue
 		var ln := mi.name.to_lower()
 		if "foam" in ln or "water" in ln:
+			continue
+		if _is_ignored_outer_mesh(ln):
 			continue
 
 		var ab := mi.get_aabb()
@@ -313,11 +324,11 @@ func compute_habitat_obb(habitat: Node3D) -> Dictionary:
 
 ## Calcula el OBB estricto para recorte de colisión FÍSICA:
 ## Solo recorta el terreno principal exactamente sobre los triángulos caminables hundidos
-## (estanques, ríos o fosas con |normal.y| > 0.35 y centroide Y < physics_depression_threshold)
+## (estanques, ríos, fosas o hábitats hundidos por debajo de terrain_surface_y)
 ## dentro de mallas con StaticBody3D propio, siempre acotados hacia adentro del borde de la
 ## malla por `physics_cutout_inset`. Así, los bordes exteriores, esquinas redondeadas, aceras
 ## y hábitats planos conservan doble respaldo físico y jamás provocan caídas al vacío.
-func compute_habitat_physics_obb(habitat: Node3D) -> Dictionary:
+func compute_habitat_physics_obb(habitat: Node3D, terrain_surface_y: float = 38.0) -> Dictionary:
 	if not is_instance_valid(habitat) or not habitat.is_inside_tree():
 		return {}
 
@@ -331,12 +342,16 @@ func compute_habitat_physics_obb(habitat: Node3D) -> Dictionary:
 		var mi := child as MeshInstance3D
 		if not is_instance_valid(mi) or not mi.mesh:
 			continue
+		if not mi.is_visible_in_tree():
+			continue
 		if bool(mi.get_meta("_sunken_hidden", false)):
 			continue
 		if _is_inside_dynamic_node(mi, habitat):
 			continue
 		var ln := mi.name.to_lower()
 		if "foam" in ln or "water" in ln:
+			continue
+		if _is_ignored_outer_mesh(ln):
 			continue
 
 		var is_interior_ground := false
@@ -356,17 +371,20 @@ func compute_habitat_physics_obb(habitat: Node3D) -> Dictionary:
 			continue
 
 		var xf := inv_hab * mi.global_transform
+		var w_xf := mi.global_transform
 		var mesh_min := Vector3(1e9, 1e9, 1e9)
 		var mesh_max := Vector3(-1e9, -1e9, -1e9)
+		var world_min_y := 1e9
 		for x in [ab.position.x, ab.end.x]:
 			for y in [ab.position.y, ab.end.y]:
 				for z in [ab.position.z, ab.end.z]:
 					var p := xf * Vector3(x, y, z)
 					mesh_min = mesh_min.min(p)
 					mesh_max = mesh_max.max(p)
+					world_min_y = minf(world_min_y, (w_xf * Vector3(x, y, z)).y)
 
-		# Descarte O(1): si la malla no baja del umbral, no necesita hueco físico
-		if mesh_min.y >= physics_depression_threshold:
+		# Descarte O(1): si la malla no baja del umbral ni localmente ni respecto al plano mundial, no necesita hueco físico
+		if mesh_min.y >= physics_depression_threshold and world_min_y >= (terrain_surface_y + physics_depression_threshold):
 			continue
 
 		# Recorrer únicamente triángulos caminables hundidos (ignora faldones verticales y bordes planos)
@@ -380,13 +398,17 @@ func compute_habitat_physics_obb(habitat: Node3D) -> Dictionary:
 			var p0 := xf * faces[fi]
 			var p1 := xf * faces[fi + 1]
 			var p2 := xf * faces[fi + 2]
+			var wp0 := w_xf * faces[fi]
+			var wp1 := w_xf * faces[fi + 1]
+			var wp2 := w_xf * faces[fi + 2]
 			fi += 3
 			var nrm := (p1 - p0).cross(p2 - p0)
 			if nrm.length_squared() < 1e-8:
 				continue
 			nrm = nrm.normalized()
 			var cy := (p0.y + p1.y + p2.y) / 3.0
-			if absf(nrm.y) > 0.35 and cy < physics_depression_threshold:
+			var world_cy := (wp0.y + wp1.y + wp2.y) / 3.0
+			if absf(nrm.y) > 0.35 and (cy < physics_depression_threshold or world_cy < (terrain_surface_y + physics_depression_threshold)):
 				tri_min = tri_min.min(p0).min(p1).min(p2)
 				tri_max = tri_max.max(p0).max(p1).max(p2)
 				has_dep_tris = true
@@ -430,6 +452,51 @@ func get_habitat_transform_signature(scene_root: Node) -> String:
 
 func get_last_cutouts() -> Array[Dictionary]:
 	return _last_cutouts
+
+
+func _is_ignored_outer_mesh(lower_name: String) -> bool:
+	if lower_name == "road":
+		return true
+	for kw in IGNORED_OUTER_KEYWORDS:
+		if kw in lower_name:
+			return true
+	return false
+
+
+## Calcula un punto de acceso exterior seguro frente al recinto para conectar caminos dinámicos.
+func compute_habitat_approach_point(habitat: Node3D, obb: Dictionary, fallback_target_xz: Vector2 = Vector2.ZERO, clearance: float = 3.6) -> Vector2:
+	if obb.is_empty():
+		return Vector2(habitat.global_position.x, habitat.global_position.z) if is_instance_valid(habitat) else fallback_target_xz
+
+	var ctr: Vector2 = obb["center_xz"]
+	var ax: Vector2 = obb["axis_x"]
+	var az: Vector2 = obb["axis_z"]
+	var hx: float = obb["raw_half_x"]
+	var hz: float = obb["raw_half_z"]
+
+	# Si el hábitat tiene un CartelDinosaurio, usarlo para determinar qué cara es la entrada principal
+	var ref_xz := fallback_target_xz
+	if is_instance_valid(habitat):
+		var cartel := habitat.get_node_or_null("CartelDinosaurio") as Node3D
+		if cartel and cartel.is_inside_tree():
+			ref_xz = Vector2(cartel.global_position.x, cartel.global_position.z)
+
+	var d := ref_xz - ctr
+	if d.length_squared() < 0.01:
+		d = -ctr
+	if d.length_squared() < 0.01:
+		d = Vector2(0.0, 1.0)
+
+	var lx := d.dot(ax)
+	var lz := d.dot(az)
+	if absf(lx) / maxf(hx, 0.1) >= absf(lz) / maxf(hz, 0.1):
+		var sx := 1.0 if lx >= 0.0 else -1.0
+		var clamped_z := clampf(lz, -hz * 0.55, hz * 0.55)
+		return ctr + ax * (sx * (hx + clearance)) + az * clamped_z
+	else:
+		var sz := 1.0 if lz >= 0.0 else -1.0
+		var clamped_x := clampf(lx, -hx * 0.55, hx * 0.55)
+		return ctr + ax * clamped_x + az * (sz * (hz + clearance))
 
 
 # ==============================================================================
@@ -563,6 +630,7 @@ func _get_or_wrap_mesh_materials(mi: MeshInstance3D, shader: Shader, cutouts: Ar
 
 		if cache.has(s):
 			var cached_mat: ShaderMaterial = cache[s]
+			_apply_grass_ground_params_if_needed(mi, s, cached_mat)
 			if mi.get_surface_override_material(s) != cached_mat:
 				mi.set_surface_override_material(s, cached_mat)
 			result.append(cached_mat)
@@ -587,12 +655,33 @@ func _get_or_wrap_mesh_materials(mi: MeshInstance3D, shader: Shader, cutouts: Ar
 				var col_val = esm.get_shader_parameter("albedo_color")
 				if col_val is Color:
 					smat.set_shader_parameter("albedo_color", col_val)
+		_apply_grass_ground_params_if_needed(mi, s, smat)
 		cache[s] = smat
 		mi.set_surface_override_material(s, smat)
 		result.append(smat)
 
 	_wrapped_meshes[id] = cache
 	return result
+
+
+func _apply_grass_ground_params_if_needed(mi: MeshInstance3D, surface_idx: int, smat: ShaderMaterial) -> void:
+	if not is_instance_valid(mi) or smat == null:
+		return
+	var orig_mat := mi.mesh.surface_get_material(surface_idx) if mi.mesh else null
+	var orig_name := orig_mat.resource_name.to_lower() if orig_mat else ""
+	var is_terrain := mi.name.to_lower().begins_with("terrain")
+	var is_grass := ("grass" in orig_name) or (is_terrain and surface_idx <= 2)
+	if is_grass:
+		smat.set_shader_parameter("grass_ground_enabled", true)
+		smat.set_shader_parameter("grass_albedo_tex", FORTNITE_GRASS_ALBEDO)
+		smat.set_shader_parameter("grass_normal_tex", FORTNITE_GRASS_NORMAL)
+		smat.set_shader_parameter("grass_tile_scale", 0.16)
+		smat.set_shader_parameter("grass_normal_strength", 0.55)
+		smat.set_shader_parameter("grass_wind_speed", 1.35)
+		smat.set_shader_parameter("grass_wind_strength", 0.14)
+		smat.set_shader_parameter("grass_wind_dir", Vector2(0.82, 0.57))
+	else:
+		smat.set_shader_parameter("grass_ground_enabled", false)
 
 
 # ==============================================================================

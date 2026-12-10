@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://ecdgveduqlxa" path="res://scripts/controladores/controlador_escenario_principal.gd" id="1_main_script"]
 [ext_resource type="PackedScene" uid="uid://c1q5l6waglwif" path="res://assets/ambiente/escenario_2km.glb" id="2_escenario_glb"]
 [ext_resource type="PackedScene" uid="uid://d0emvge5lgqvs" path="res://entidades/player_vr.tscn" id="3_player_vr"]
+[ext_resource type="Shader" uid="uid://cjelc7a6qe3ko" path="res://materiales/shaders/terrain_habitat_cutout.gdshader" id="3_vv2tq"]
 [ext_resource type="PackedScene" uid="uid://vda5xoihae5h" path="res://niveles/habitat_titanosaurus.tscn" id="4_titan"]
 [ext_resource type="PackedScene" uid="uid://c7yak2mb1trex" path="res://niveles/habitat_trex.tscn" id="5_trex"]
 [ext_resource type="PackedScene" uid="uid://bqbo1scyfkggo" path="res://niveles/habitat_triceratops.tscn" id="6_tricer"]
@@ -17,7 +18,12 @@
 [ext_resource type="PackedScene" path="res://niveles/habitat_quetzalcoatlus.tscn" id="15_quetzal"]
 [ext_resource type="PackedScene" path="res://niveles/habitat_liopleurodon.tscn" id="16_lio"]
 [ext_resource type="PackedScene" path="res://niveles/habitat_elasmosaurus.tscn" id="17_elasmo"]
-[ext_resource type="PackedScene" path="res://niveles/habitat_espinosaurio.tscn" id="18_espino"]
+[ext_resource type="PackedScene" uid="uid://bspw1dtrwyer2" path="res://niveles/habitat_espinosaurio.tscn" id="18_espino"]
+[ext_resource type="PackedScene" path="res://entidades/props/mobiliario_parque.tscn" id="19_mobiliario"]
+[ext_resource type="Script" uid="uid://0gfvffm130jo" path="res://scripts/ambiente/park_grass_manager.gd" id="21_grass_mgr"]
+[ext_resource type="Texture2D" uid="uid://ba8rl4lxs74o3" path="res://assets/ambiente/texturas/fortnite_grass_albedo.png" id="22_grass_alb"]
+[ext_resource type="Texture2D" uid="uid://bagpecgb3jfxw" path="res://assets/ambiente/texturas/fortnite_grass_normal.png" id="23_grass_nrm"]
+[ext_resource type="PackedScene" path="res://entidades/props/cartel_proyecto_4m.tscn" id="24_cartel_proyecto"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_uxk3l"]
 sky_top_color = Color(0.18, 0.54, 0.94, 1)
@@ -34,87 +40,537 @@ sky_material = SubResource("ProceduralSkyMaterial_uxk3l")
 [sub_resource type="Environment" id="Environment_lpplw"]
 background_mode = 2
 sky = SubResource("Sky_d5ea2")
-ambient_light_source = 2
-ambient_light_color = Color(0.42, 0.6, 0.74, 1)
-ambient_light_energy = 0.24
-tonemap_mode = 2
-tonemap_exposure = 0.88
+ambient_light_source = 3
+ambient_light_color = Color(0.46, 0.62, 0.78, 1)
+ambient_light_sky_contribution = 0.85
+ambient_light_energy = 0.45
+tonemap_mode = 3
+tonemap_white = 6.0
+ssao_radius = 1.4
+ssao_intensity = 1.6
+glow_intensity = 0.35
+glow_bloom = 0.08
+glow_hdr_threshold = 1.15
 fog_enabled = true
 fog_mode = 1
-fog_light_color = Color(0.64, 0.82, 0.88, 1)
-fog_density = 0.2
-fog_depth_begin = 160.0
-fog_depth_end = 620.0
+fog_light_color = Color(0.68, 0.84, 0.92, 1)
+fog_density = 0.14
+fog_aerial_perspective = 0.35
+fog_depth_begin = 180.0
+fog_depth_end = 950.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fwdqw"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.5168811, 0.60124344, 0.6651851, 1)
+shader_parameter/roughness_val = 0.82
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = false
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_u2acf"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.2716998, 0.694361, 0.80946815, 1)
+shader_parameter/roughness_val = 0.7
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = false
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_h868d"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.48452926, 0.6799757, 0.33183005, 1)
+shader_parameter/roughness_val = 0.92
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = true
+shader_parameter/grass_albedo_tex = ExtResource("22_grass_alb")
+shader_parameter/grass_normal_tex = ExtResource("23_grass_nrm")
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8kdru"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.59261936, 0.7611122, 0.39588127, 1)
+shader_parameter/roughness_val = 0.9
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = true
+shader_parameter/grass_albedo_tex = ExtResource("22_grass_alb")
+shader_parameter/grass_normal_tex = ExtResource("23_grass_nrm")
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ckac3"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.38109186, 0.5657284, 0.2716998, 1)
+shader_parameter/roughness_val = 0.93
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = true
+shader_parameter/grass_albedo_tex = ExtResource("22_grass_alb")
+shader_parameter/grass_normal_tex = ExtResource("23_grass_nrm")
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3s4ch"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.886004, 0.6872172, 0.42358288, 1)
+shader_parameter/roughness_val = 0.92
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = false
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1e6h6"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.76737565, 0.54685426, 0.33183005, 1)
+shader_parameter/roughness_val = 0.94
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = false
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_smewj"]
+render_priority = 0
+shader = ExtResource("3_vv2tq")
+shader_parameter/albedo_color = Color(0.58383155, 0.5370987, 0.47312066, 1)
+shader_parameter/roughness_val = 0.9
+shader_parameter/metallic_val = 0.0
+shader_parameter/use_albedo_tex = false
+shader_parameter/grass_ground_enabled = false
+shader_parameter/grass_tile_scale = 0.16
+shader_parameter/grass_normal_strength = 0.55
+shader_parameter/grass_wind_speed = 1.35
+shader_parameter/grass_wind_strength = 0.14
+shader_parameter/grass_wind_dir = Vector2(0.82, 0.57)
+shader_parameter/toon_enabled = false
+shader_parameter/color_vibrance = 1.08
+shader_parameter/shadow_tint = Color(0.34, 0.43, 0.56, 1)
+shader_parameter/mid_tint = Color(0.74, 0.75, 0.76, 1)
+shader_parameter/highlight_tint = Color(0.96, 0.94, 0.88, 1)
+shader_parameter/shadow_threshold = -0.05
+shader_parameter/highlight_threshold = 0.54
+shader_parameter/band_smoothness = 0.045
+shader_parameter/rim_color = Color(1, 0.96, 0.86, 1)
+shader_parameter/rim_strength = 0.08
+shader_parameter/cutout_count = 15
+shader_parameter/all_cutouts_bounds = Vector4(-139.16, 190.61906, -141.75, 205.75)
+shader_parameter/cutout_centers_rot = Array[Vector4]([Vector4(-36, -22, 1, 0), Vector4(-36, -52, -1, 0), Vector4(-38, 30, 0, 1), Vector4(-70, 30, 0, 1), Vector4(-76, -29.023628, 0, -1), Vector4(-122, -28, 0, -1), Vector4(-100, -104, 0, -1), Vector4(40, -22, 1, 0), Vector4(76.30191, -28.738213, 0, -1), Vector4(48, -84, 1, 0), Vector4(66, 46, -1, 0), Vector4(152.91656, 29.239048, 1, 0), Vector4(-111.44166, 143.5653, 0, -1), Vector4(-18, 156, 0, -1), Vector4(78, 128, 0, -1), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
+shader_parameter/cutout_extents_y = Array[Vector4]([Vector4(7, 7, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(10.196, 10.196, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(37.75, 37.75, 24, 56), Vector4(8.455, 8.455, 24, 56), Vector4(17.16, 17.16, 24, 56), Vector4(22.550001, 22.550001, 24, 56), Vector4(30.15, 30.150002, 23.72113, 55.72113), Vector4(37.702503, 37.702503, 20.964714, 52.964714), Vector4(24.75, 24.75, 24, 56), Vector4(49.75, 49.75, 24, 56), Vector4(34.75, 34.75, 24, 56), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0), Vector4(0, 0, 0, 0)])
 
 [node name="EscenarioPrincipal" type="Node3D" unique_id=77149248]
 script = ExtResource("1_main_script")
 metadata/_managed_toon_style = true
+metadata/_managed_fortnite_habitats = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=820623596]
 environment = SubResource("Environment_lpplw")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=471032386]
 transform = Transform3D(0.76604444, -0.35920373, 0.53305537, 0, 0.8290376, 0.5591929, -0.64278764, -0.42836663, 0.6350797, 0, 0, 0)
-light_color = Color(1, 0.94, 0.82, 1)
-light_energy = 0.56
-light_indirect_energy = 0.68
+light_color = Color(0.9999997, 0.8135216, 0.46133053, 1)
+light_energy = 1.35
 light_volumetric_fog_energy = 1.05
 shadow_enabled = true
-shadow_bias = 0.08
-shadow_normal_bias = 1.6
-shadow_blur = 1.4
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+shadow_blur = 0.8
 directional_shadow_mode = 1
-directional_shadow_split_1 = 0.28
-directional_shadow_fade_start = 0.78
-directional_shadow_max_distance = 90.0
+directional_shadow_split_1 = 0.25
+directional_shadow_fade_start = 0.84
+directional_shadow_max_distance = 110.0
 
 [node name="Escenario2km" parent="." unique_id=1289573708 instance=ExtResource("2_escenario_glb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8396721, 3.8146973e-06, 0.5090027)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9373207, 3.8146973e-06, 0.5094032)
+
+[node name="Bench_2" parent="Escenario2km" index="2" unique_id=858557178]
+transform = Transform3D(-0.052715976, 0, -0.99860954, 0, 1, 0, 0.99860954, 0, -0.052715976, 23.296051, 37.98, -71.23328)
+
+[node name="Bench_12" parent="Escenario2km" index="12" unique_id=564954279]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -31.13802, 37.98, 106.59459)
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Bench_13" parent="Escenario2km" index="13" unique_id=1144486844]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Bench_14" parent="Escenario2km" index="14" unique_id=1785643212]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Bench_15" parent="Escenario2km" index="15" unique_id=1339917027]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Bush_12" parent="Escenario2km" index="29" unique_id=459575218]
+transform = Transform3D(-0.33166352, 0.029651912, -1.2635323, 0.051834237, 1.4583259, 0.013820446, 1.2627476, -0.052074343, -0.33243695, -113.0074, 37.85, 43.625698)
+
+[node name="Bush_16" parent="Escenario2km" index="33" unique_id=1202769422]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="GiantAraucaria_1" parent="Escenario2km" index="308" unique_id=1080759198]
+transform = Transform3D(0.8426743, -0.0025022808, -0.6206185, 0.011582919, 1.0353047, 0.011462831, 0.62051564, -0.015927467, 0.84260005, 14.501698, 37.64994, 49.524986)
+
+[node name="GiantCanopy_1" parent="Escenario2km" index="373" unique_id=551138661]
+transform = Transform3D(0.2674411, 0.021513158, -0.9117793, -0.008533762, 1.0508122, 0.017769419, 0.9119469, 0.003524195, 0.2675582, 52.4566, 37.65, -114.22722)
+
+[node name="GiantCanopy_3" parent="Escenario2km" index="375" unique_id=1904932308]
+transform = Transform3D(0.0123326, 0.028880542, -0.9686906, 0.0018991049, 1.0758739, 0.02603159, 0.96903765, -0.0024760335, 0.012277166, -26.621666, 37.65, 79.16632)
+
+[node name="GiantCanopy_10" parent="Escenario2km" index="382" unique_id=1688533723]
+transform = Transform3D(0.9273846, 0.021086328, -0.3464495, -0.011709636, 1.0616584, 0.024820976, 0.34680918, -0.02054012, 0.9272609, 48.522324, 37.65, -43.422127)
+
+[node name="GiantCanopy_11" parent="Escenario2km" index="383" unique_id=381486006]
+transform = Transform3D(0.40555117, 0.03697479, 0.98869264, -0.020455007, 1.1326498, -0.029313449, -0.9890964, -0.008263291, 0.4059918, -53.206738, 37.650063, -55.43622)
+
+[node name="GiantGinkgo_3" parent="Escenario2km" index="417" unique_id=1631337394]
+transform = Transform3D(0.73480463, -0.013264793, -0.7238506, 0.02601945, 1.104191, 0.008766565, 0.7234889, -0.026238704, 0.7348568, -35.778637, 37.65, -74.78024)
+
+[node name="GiantSequoia_0" parent="Escenario2km" index="436" unique_id=97243175]
+transform = Transform3D(0.59530145, 0.0007361237, 0.6483239, 0.002864081, 0.9123522, -0.0035939468, -0.6483179, 0.0047064354, 0.5952911, -19.620213, 37.64994, -30.528008)
+
+[node name="GiantTreeFern_2" parent="Escenario2km" index="520" unique_id=639282831]
+transform = Transform3D(-0.53756124, 0, 0.7289286, 0, 0.9057091, 0, -0.7289286, 0, -0.53756124, 20.948795, 37.85, -58.517235)
+
+[node name="GiantTreeFern_3" parent="Escenario2km" index="521" unique_id=423688284]
+transform = Transform3D(-0.48058277, 0, 1.0392479, 0, 1.1449873, 0, -1.0392479, 0, -0.48058277, 28.640211, 37.85006, -41.56943)
+
+[node name="GiantTreeFern_4" parent="Escenario2km" index="522" unique_id=1116610065]
+transform = Transform3D(0.80291903, 0, -0.46810126, 0, 0.9294072, 0, 0.46810126, 0, 0.80291903, 4.785696, 37.85, -59.978447)
+
+[node name="GiantTreeFern_13" parent="Escenario2km" index="531" unique_id=1977156797]
+transform = Transform3D(0.8995126, 0, 0.3967018, 0, 0.9831048, 0, -0.3967018, 0, 0.8995126, 9.007435, 37.85006, 54.268303)
+
+[node name="GiantTreeFern_14" parent="Escenario2km" index="532" unique_id=2032794107]
+transform = Transform3D(0.58251536, 0, 0.49898085, 0, 0.76701117, 0, -0.49898085, 0, 0.58251536, -10.173823, 37.85006, 87.13518)
+
+[node name="GiantTreeFern_15" parent="Escenario2km" index="533" unique_id=1043714465]
+transform = Transform3D(-0.5398028, 0, -0.9661856, 0, 1.1067528, 0, 0.9661856, 0, -0.5398028, -15.91642, 37.849937, 74.884705)
+
+[node name="GiantTreeFern_16" parent="Escenario2km" index="534" unique_id=1550158074]
+transform = Transform3D(0.5333406, 0, -0.57937616, 0, 0.78748256, 0, 0.57937616, 0, 0.5333406, -16.671978, 37.85, 93.814606)
+
+[node name="GiantTreeFern_58" parent="Escenario2km" index="576" unique_id=661298031]
+transform = Transform3D(-0.9492395, 0, -0.38933128, 0, 1.0259798, 0, 0.38933128, 0, -0.9492395, 50.28988, 37.85, -37.697926)
+
+[node name="GiantTreeFern_59" parent="Escenario2km" index="577" unique_id=993074524]
+transform = Transform3D(1.0749844, 0, 0.040418107, 0, 1.075744, 0, -0.040418107, 0, 1.0749844, 36.85233, 37.85, -114.659225)
+
+[node name="GiantTreeFern_60" parent="Escenario2km" index="578" unique_id=1915819197]
+transform = Transform3D(-0.9787531, 0, -0.024655536, 0, 0.97906363, 0, 0.024655536, 0, -0.9787531, 24.968616, 37.85, -113.05347)
+
+[node name="Lantern_28" parent="Escenario2km" index="1042" unique_id=1558317898]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Lantern_34" parent="Escenario2km" index="1048" unique_id=1594826799]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Lantern_35" parent="Escenario2km" index="1049" unique_id=311559525]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Lantern_36" parent="Escenario2km" index="1050" unique_id=1794779291]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Lantern_37" parent="Escenario2km" index="1051" unique_id=1610093342]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Marine_Promenade" parent="Escenario2km" index="1052" unique_id=1631784536]
+surface_material_override/0 = SubResource("ShaderMaterial_fwdqw")
+surface_material_override/1 = SubResource("ShaderMaterial_u2acf")
+
+[node name="Rock_13" parent="Escenario2km" index="1501" unique_id=375619240]
+visible = false
+metadata/_carved_by_habitat = true
+
+[node name="Terrain" parent="Escenario2km" index="1777" unique_id=1674872647]
+surface_material_override/0 = SubResource("ShaderMaterial_h868d")
+surface_material_override/1 = SubResource("ShaderMaterial_8kdru")
+surface_material_override/2 = SubResource("ShaderMaterial_ckac3")
+surface_material_override/6 = SubResource("ShaderMaterial_3s4ch")
+surface_material_override/8 = SubResource("ShaderMaterial_1e6h6")
+
+[node name="Zoo_Walkways" parent="Escenario2km" index="1782" unique_id=819718662]
+surface_material_override/0 = SubResource("ShaderMaterial_smewj")
 
 [node name="PlayerVR" parent="." unique_id=1340306759 instance=ExtResource("3_player_vr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 38.2, 12)
 
+[node name="CartelBienvenidaProyecto" parent="." unique_id=1935975458 instance=ExtResource("24_cartel_proyecto")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 38.16, -6)
+
 [node name="HabitatAquilops" parent="." unique_id=2443116 instance=ExtResource("8_aquilops")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 38, -24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 38, -22)
 
 [node name="HabitatEuoplocephalus" parent="." unique_id=171239318 instance=ExtResource("12_euoplo")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -37, 38, -60)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -36, 38, -52)
 
 [node name="HabitatErlikosaurus" parent="." unique_id=736397565 instance=ExtResource("10_erlik")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -37, 38, 28)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -38, 38, 30)
 
 [node name="HabitatPachycephalosaurus" parent="." unique_id=2006287974 instance=ExtResource("11_pachy")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -78, 38, 28)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -70, 38, 30)
 
 [node name="HabitatTriceratops" parent="." unique_id=370700076 instance=ExtResource("6_tricer")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -88, 38, -38)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -76, 38, -29.023628)
 
 [node name="HabitatEstegosaurio" parent="." unique_id=725798233 instance=ExtResource("14_estego")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -150, 38, -38)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -122, 38, -28)
 
 [node name="HabitatTitanosaurus" parent="." unique_id=1302544413 instance=ExtResource("4_titan")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -116, 38, -126)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -100, 38, -104)
 
 [node name="HabitatVelociraptor" parent="." unique_id=374908634 instance=ExtResource("9_raptor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 38, -26)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 38, -22)
 
 [node name="HabitatCarnotaurus" parent="." unique_id=1372302764 instance=ExtResource("13_carno")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 86, 38, -38)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 76.30191, 38, -28.738213)
 
 [node name="HabitatQuetzalcoatlus" parent="." unique_id=2109889767 instance=ExtResource("15_quetzal")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 38, -106)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 38, -84)
 
 [node name="HabitatEspinosaurio" parent="." unique_id=1810607738 instance=ExtResource("18_espino")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 64, 38, 46)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 66, 37.72113, 46)
 
 [node name="HabitatTRex" parent="." unique_id=1402544410 instance=ExtResource("5_trex")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 154, 38, 38)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.91656, 34.964714, 29.239048)
 
 [node name="HabitatLiopleurodon" parent="." unique_id=1355581940 instance=ExtResource("16_lio")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -132, 38, 146)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -111.44166, 38, 143.5653)
 
 [node name="HabitatMosasaurus" parent="." unique_id=814077612 instance=ExtResource("7_mosa")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -38, 38, 172)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18, 38, 156)
 
 [node name="HabitatElasmosaurus" parent="." unique_id=955511964 instance=ExtResource("17_elasmo")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 66, 38, 164)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 78, 38, 128)
+
+[node name="MobiliarioParque" parent="." unique_id=531501375 instance=ExtResource("19_mobiliario")]
+
+[node name="Banca_12" parent="MobiliarioParque" index="37" unique_id=1900958569]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 42, 38.000095, -9.57173)
+
+[node name="Lampara_11" parent="MobiliarioParque" index="38" unique_id=310129242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.3, 38.000095, -9.37173)
+
+[node name="Banca_13" parent="MobiliarioParque" index="39" unique_id=2048859892]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 66, 38.000095, -9.612572)
+
+[node name="Lampara_12" parent="MobiliarioParque" index="40" unique_id=1408073575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.3, 38.000095, -9.412572)
+
+[node name="Banca_14" parent="MobiliarioParque" index="41" unique_id=1138208294]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 96, 38.000095, -9.346082)
+
+[node name="Lampara_13" parent="MobiliarioParque" index="42" unique_id=691423199]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98.3, 38.000095, -9.146082)
+
+[node name="Banca_15" parent="MobiliarioParque" index="43" unique_id=1897564745]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Lampara_14" parent="MobiliarioParque" index="44" unique_id=161015550]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="BoteBasura_05" parent="MobiliarioParque" index="45" unique_id=1265897377]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 40.2, 38.000095, -9.57173)
+
+[node name="BoteBasura_06" parent="MobiliarioParque" index="46" unique_id=496795277]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 94.2, 38.000095, -9.346082)
+
+[node name="Banca_19" parent="MobiliarioParque" index="53" unique_id=283938217]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Lampara_18" parent="MobiliarioParque" index="54" unique_id=1021195915]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Banca_20" parent="MobiliarioParque" index="55" unique_id=429748736]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Lampara_19" parent="MobiliarioParque" index="56" unique_id=707917102]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Banca_23" parent="MobiliarioParque" index="62" unique_id=1756465669]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -132, 38.160007, 98.8906)
+
+[node name="Banca_25" parent="MobiliarioParque" index="66" unique_id=84016970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.351757, 38.160007, 107.34566)
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Lampara_24" parent="MobiliarioParque" index="67" unique_id=1866882600]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.7, 38.160007, 100.02854)
+
+[node name="Banca_26" parent="MobiliarioParque" index="68" unique_id=1425968360]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Lampara_25" parent="MobiliarioParque" index="69" unique_id=1196887219]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="BoteBasura_09" parent="MobiliarioParque" index="71" unique_id=1359728435]
+visible = false
+metadata/_hidden_by_habitat = true
+
+[node name="Mesa_04" parent="MobiliarioParque" index="72" unique_id=1047582137]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 38.160007, 94.78478)
+
+[node name="Silla_10" parent="MobiliarioParque" index="73" unique_id=1800179034]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -47.1, 38.160007, 94.78478)
+
+[node name="Silla_11" parent="MobiliarioParque" index="74" unique_id=545073809]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -44.9, 38.160007, 94.78478)
+
+[node name="Silla_12" parent="MobiliarioParque" index="75" unique_id=1329121186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 38.160007, 93.684784)
+
+[node name="Lampara_26" parent="MobiliarioParque" index="76" unique_id=459580673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 38.160007, 100.15014)
+
+[node name="DynamicParkGrass" type="Node3D" parent="." unique_id=338228078]
+script = ExtResource("21_grass_mgr")
+
+[editable path="Escenario2km"]
+[editable path="MobiliarioParque"]

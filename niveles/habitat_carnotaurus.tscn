@@ -19,6 +19,54 @@ script = ExtResource("1_ctrl")
 
 [node name="Enclosure" parent="." unique_id=1009743879 instance=ExtResource("2_enclosure")]
 
+
+[node name="Curb_Inner" parent="Enclosure" index="0"]
+visible = false
+
+[node name="Curb_Outer" parent="Enclosure" index="1"]
+visible = false
+
+[node name="Diorama_Base_Sides" parent="Enclosure" index="8"]
+visible = false
+
+[node name="Lawn_Outer" parent="Enclosure" index="12"]
+visible = false
+
+[node name="Outer_Bush_1" parent="Enclosure" index="13"]
+visible = false
+
+[node name="Outer_Bush_2" parent="Enclosure" index="14"]
+visible = false
+
+[node name="Outer_Bush_3" parent="Enclosure" index="15"]
+visible = false
+
+[node name="Outer_Bush_4" parent="Enclosure" index="16"]
+visible = false
+
+[node name="Outer_Bush_5" parent="Enclosure" index="17"]
+visible = false
+
+[node name="Outer_Bush_6" parent="Enclosure" index="18"]
+visible = false
+
+[node name="Outer_Bush_7" parent="Enclosure" index="19"]
+visible = false
+
+[node name="Outer_Bush_8" parent="Enclosure" index="20"]
+visible = false
+
+[node name="Outer_Bush_9" parent="Enclosure" index="21"]
+visible = false
+
+[node name="Outer_Bush_10" parent="Enclosure" index="22"]
+visible = false
+
+[node name="Road" parent="Enclosure" index="23"]
+visible = false
+
+[node name="Verge_Inner" parent="Enclosure" index="26"]
+visible = false
 [node name="DinoCarnotaurus" parent="." unique_id=441293503 instance=ExtResource("3_dino")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.12, -3.0)
 
@@ -54,3 +102,5 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -23.2, 0, -3)
 species_id = "carnotaurus"
 plaque_texture = ExtResource("91_plaque")
 accent_color = Color(0.722, 0.243, 0.149, 1)
+
+[editable path="Enclosure"]

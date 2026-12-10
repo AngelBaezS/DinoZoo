@@ -12,7 +12,7 @@ extends Node3D
 @export_group("Estilo Visual Animado (Low-Poly Toon)")
 ## Reemplaza los materiales PBR estándar por el shader ligero estilizado tipo animación 3D
 ## (cel-shading de 3 bandas + rim light + cascadas animadas), conservando 100% del batching MultiMesh.
-@export var estilo_animado_activo: bool = true:
+@export var estilo_animado_activo: bool = false:
 	set(value):
 		estilo_animado_activo = value
 		if is_inside_tree():
@@ -24,6 +24,15 @@ extends Node3D
 		if is_inside_tree() and estilo_animado_activo:
 			aplicar_estilo_animado()
 
+@export_group("Texturas Estilizadas de Hábitats (Fortnite)")
+## Aplica texturas 2K triplanares estilo Fortnite (animadas con toque realista PBR)
+## a todos los recintos, suelos, rocas, maderas, concreto y follaje con viento.
+@export var texturas_habitats_fortnite: bool = true:
+	set(value):
+		texturas_habitats_fortnite = value
+		if is_inside_tree() and value:
+			aplicar_texturas_habitats_fortnite()
+
 @export_group("Recorte Automático de Terreno bajo Hábitats")
 ## Si está activo, recorta automáticamente el terreno principal y oculta árboles/rocas
 ## debajo de cada hábitat para evitar solapamientos, z-fighting y hundimientos.
@@ -31,7 +40,7 @@ extends Node3D
 ## Altura exacta de la planicie central donde descansan los hábitats (38.0m).
 @export var altura_planicie_principal: float = 38.0
 ## Margen interior del recorte respecto al borde exterior del hábitat (evita rendijas).
-@export var margen_borde_recorte: float = 0.18
+@export var margen_borde_recorte: float = 0.25
 ## Margen adicional alrededor de cada hábitat para despejar árboles y rocas del bioma.
 @export var margen_despeje_props: float = 2.5
 ## Botón de Inspector (Editor): haz clic para forzar la actualización del recorte.
@@ -48,6 +57,16 @@ extends Node3D
 			_nivelar_todos_los_habitats()
 			recortar_terreno_para_habitats()
 
+@export_group("Pasto 3D")
+## Genera pasto 3D animado por streaming sobre las zonas verdes fuera de hábitats.
+@export var auto_generar_pasto: bool = true
+## Botón de Inspector (Editor): fuerza la regeneración del pasto 3D.
+@export var actualizar_pasto_ahora: bool = false:
+	set(value):
+		actualizar_pasto_ahora = false
+		if value and is_inside_tree():
+			recortar_terreno_para_habitats()
+
 var player: CharacterBody3D
 var sun: DirectionalLight3D
 var world_env: WorldEnvironment
@@ -56,17 +75,21 @@ var _perf_optimizer: ParkPerformanceOptimizer
 var _audio_manager: ParkAudioManager
 var _terrain_carver: HabitatTerrainCarver
 var _toon_stylizer: LowPolyToonStylizer
+var _habitat_stylizer: HabitatFortniteStylizer
+var _grass_manager: ParkGrassManager
 var _editor_poll_timer: float = 0.0
 var _last_habitat_sig: String = ""
 
 func _ready() -> void:
 	set_meta("_managed_toon_style", true)
+	set_meta("_managed_fortnite_habitats", true)
 	player = get_node_or_null("PlayerVR") as CharacterBody3D
 	sun = get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	world_env = get_node_or_null("WorldEnvironment") as WorldEnvironment
 
 	_terrain_carver = HabitatTerrainCarver.new()
 	_toon_stylizer = LowPolyToonStylizer.new()
+	_ensure_dynamic_managers()
 	_sincronizar_parametros_carver()
 
 	# Monitorear hábitats añadidos o eliminados tanto en Editor como en Runtime
@@ -80,6 +103,8 @@ func _ready() -> void:
 		set_process(true)
 		if auto_recortar_terreno_habitats:
 			call_deferred("recortar_terreno_para_habitats")
+		if texturas_habitats_fortnite:
+			call_deferred("aplicar_texturas_habitats_fortnite")
 		if estilo_animado_activo:
 			call_deferred("aplicar_estilo_animado")
 		return
@@ -100,7 +125,11 @@ func _ready() -> void:
 	if auto_recortar_terreno_habitats:
 		recortar_terreno_para_habitats()
 
-	# 2. Aplicar shader ligero estilizado tipo animación ANTES del batching MultiMesh
+	# 2. Aplicar texturas estilizadas tipo Fortnite a todos los hábitats ANTES del batching MultiMesh
+	if texturas_habitats_fortnite:
+		aplicar_texturas_habitats_fortnite()
+
+	# 2b. Aplicar shader ligero estilizado tipo animación global solo si fue habilitado explícitamente
 	if estilo_animado_activo:
 		aplicar_estilo_animado()
 
@@ -147,8 +176,17 @@ func recortar_terreno_para_habitats() -> Dictionary:
 		return {}
 
 	var carve_physics := not Engine.is_editor_hint()
-	var stats := _terrain_carver.refresh_cutouts(self, island, carve_physics)
+	var stats := _terrain_carver.refresh_cutouts(self, island, carve_physics, altura_planicie_principal)
+	var cutouts := _terrain_carver.get_last_cutouts()
 	_last_habitat_sig = _terrain_carver.get_habitat_transform_signature(self)
+
+	_restaurar_caminos_originales(island)
+	_filtrar_mobiliario_por_habitats(cutouts)
+
+	var grass_stats := {}
+	if auto_generar_pasto:
+		_ensure_dynamic_managers()
+		grass_stats = _grass_manager.rebuild_grass(self, island, cutouts)
 
 	if not Engine.is_editor_hint():
 		print("[HabitatTerrainCarver] Recortados %d hábitats | Props ocultos=%d | Colisión tris: %d -> %d" % [
@@ -157,6 +195,8 @@ func recortar_terreno_para_habitats() -> Dictionary:
 			stats.get("collision_tris_before", 0),
 			stats.get("collision_tris_after", 0)
 		])
+		if not grass_stats.is_empty():
+			print("[ParkGrassManager] Chunks=%d | Matas de pasto=%d" % [grass_stats.get("chunks", 0), grass_stats.get("instances", 0)])
 		if is_instance_valid(_perf_optimizer):
 			_perf_optimizer.rebuild_island_multimeshes(island)
 
@@ -173,8 +213,66 @@ func registrar_y_recortar_habitat(habitat: Node3D, nivelar_a_planicie: bool = fa
 	if not Engine.is_editor_hint():
 		_sanitizar_nodo(habitat)
 		_configurar_friccion_nodo(habitat)
+		if texturas_habitats_fortnite:
+			aplicar_texturas_habitats_fortnite(habitat)
 		if is_instance_valid(_perf_optimizer):
 			_perf_optimizer.call_deferred("register_dynamic_subtree", habitat)
+
+func _ensure_dynamic_managers() -> void:
+	if not is_instance_valid(_grass_manager):
+		_grass_manager = get_node_or_null("DynamicParkGrass") as ParkGrassManager
+		if not _grass_manager:
+			_grass_manager = ParkGrassManager.new()
+			_grass_manager.name = "DynamicParkGrass"
+			add_child(_grass_manager)
+
+
+func _restaurar_caminos_originales(island_root: Node3D) -> void:
+	if not is_instance_valid(island_root):
+		return
+	for node_name in ["Zoo_Walkways", "Marine_Promenade-col", "Marine_Promenade"]:
+		var n := island_root.get_node_or_null(node_name)
+		if n is Node3D:
+			(n as Node3D).visible = true
+			for cs in n.find_children("*", "CollisionShape3D", true, false):
+				(cs as CollisionShape3D).disabled = false
+
+
+func _filtrar_mobiliario_por_habitats(cutouts: Array[Dictionary]) -> void:
+	var mob := get_node_or_null("MobiliarioParque") as Node3D
+	if not is_instance_valid(mob):
+		return
+	for child in mob.get_children():
+		if not (child is Node3D):
+			continue
+		var prop := child as Node3D
+		var pos := prop.global_position
+		var inside := _is_xz_inside_cutouts(Vector2(pos.x, pos.z), pos.y, cutouts, 1.2)
+		if inside:
+			if not bool(prop.get_meta("_hidden_by_habitat", false)):
+				prop.visible = false
+				prop.set_meta("_hidden_by_habitat", true)
+				for cs in prop.find_children("*", "CollisionShape3D", true, false):
+					(cs as CollisionShape3D).disabled = true
+		else:
+			if bool(prop.get_meta("_hidden_by_habitat", false)):
+				prop.visible = true
+				prop.remove_meta("_hidden_by_habitat")
+				for cs in prop.find_children("*", "CollisionShape3D", true, false):
+					(cs as CollisionShape3D).disabled = false
+
+
+func _is_xz_inside_cutouts(pt_xz: Vector2, pt_y: float, cutouts: Array[Dictionary], margin: float) -> bool:
+	for c in cutouts:
+		if pt_y < c["min_y"] or pt_y > c["max_y"]:
+			continue
+		var d := pt_xz - (c["center_xz"] as Vector2)
+		var lx := d.dot(c["axis_x"] as Vector2)
+		var lz := d.dot(c["axis_z"] as Vector2)
+		if absf(lx) <= (c["raw_half_x"] + margin) and absf(lz) <= (c["raw_half_z"] + margin):
+			return true
+	return false
+
 
 func _sincronizar_parametros_carver() -> void:
 	if _terrain_carver == null:
@@ -209,14 +307,38 @@ func aplicar_estilo_animado(target_root: Node = null) -> Dictionary:
 		])
 	return stats
 
+## Aplica texturas triplanares 2K estilo Fortnite (con viento en follaje y brisa en pasto) a los hábitats.
+func aplicar_texturas_habitats_fortnite(target_habitat: Node = null) -> Dictionary:
+	if not texturas_habitats_fortnite:
+		return {}
+	if _habitat_stylizer == null:
+		_habitat_stylizer = HabitatFortniteStylizer.new()
+	var stats: Dictionary
+	if target_habitat != null:
+		stats = _habitat_stylizer.apply_to_habitat(target_habitat)
+	else:
+		stats = _habitat_stylizer.apply_to_all_habitats(self)
+		if not Engine.is_editor_hint():
+			print("[HabitatFortniteStylizer] Hábitats=%d | Mallas=%d | Superficies=%d | Follaje=%d | Pasto=%d | Materiales=%d" % [
+				stats.get("habitats", 0),
+				stats.get("meshes_visited", 0),
+				stats.get("surfaces_styled", 0),
+				stats.get("foliage_surfaces", 0),
+				stats.get("grass_surfaces", 0),
+				stats.get("unique_materials", 0)
+			])
+	return stats
+
 func _on_child_entered_tree(node: Node) -> void:
-	if node == _perf_optimizer or node.name == "OptimizedMultiMeshes":
+	if node == _perf_optimizer or node == _grass_manager or node.name == "OptimizedMultiMeshes" or node.name == "DynamicParkGrass":
 		return
 	if node is DinoFood or node is RigidBody3D or node is GPUParticles3D or node is CPUParticles3D or node.is_in_group("dino_food"):
 		return
 	if HabitatTerrainCarver.is_habitat_node(node):
 		if auto_recortar_terreno_habitats:
 			call_deferred("recortar_terreno_para_habitats")
+		if texturas_habitats_fortnite:
+			call_deferred("aplicar_texturas_habitats_fortnite", node)
 		if estilo_animado_activo:
 			call_deferred("aplicar_estilo_animado", node)
 	if Engine.is_editor_hint():
@@ -227,7 +349,7 @@ func _on_child_entered_tree(node: Node) -> void:
 		_perf_optimizer.call_deferred("register_dynamic_subtree", node)
 
 func _on_child_exiting_tree(node: Node) -> void:
-	if node == _perf_optimizer or node.name == "OptimizedMultiMeshes":
+	if node == _perf_optimizer or node == _grass_manager or node.name == "OptimizedMultiMeshes" or node.name == "DynamicParkGrass":
 		return
 	if HabitatTerrainCarver.is_habitat_node(node) and auto_recortar_terreno_habitats:
 		call_deferred("recortar_terreno_para_habitats")

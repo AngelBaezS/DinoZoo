@@ -16,10 +16,10 @@ extends CharacterBody3D
 @export var is_autonomous: bool = true
 
 @export_group("Cinemática y Velocidades")
-@export var walk_anim_speed: float = 1.00
-@export var run_anim_speed: float = 1.45
-@export var stride_speed_ratio: float = 0.98
-@export var run_stride_ratio: float = 0.98
+@export var walk_anim_speed: float = 1.35
+@export var run_anim_speed: float = 1.95
+@export var stride_speed_ratio: float = 0.48
+@export var run_stride_ratio: float = 0.52
 @export var turn_speed: float = 0.85
 @export var gravity: float = 9.8
 
@@ -100,6 +100,9 @@ var _observe_look_angle: float = 0.0
 var _turn_factor: float = 0.0
 var _current_slope_pitch: float = 0.0
 var _current_slope_roll: float = 0.0
+var _slope_probe_timer: float = 0.0
+var _target_slope_pitch: float = 0.0
+var _target_slope_roll: float = 0.0
 
 var _terrain_collision_cooldown: float = 0.0
 var _obstacle_detour_waypoint: Vector3 = Vector3.ZERO
@@ -521,19 +524,28 @@ func _apply_procedural_overlay() -> void:
 func _apply_bone_rotation(bone_idx: int, _rest_q: Quaternion, pitch_rad: float, yaw_rad: float, roll_rad: float = 0.0) -> void:
 	if bone_idx < 0: return
 	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	var q_roll = Quaternion(Vector3.UP, roll_rad)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	var q_roll = Quaternion((inv_b * Vector3.FORWARD).normalized(), roll_rad)
 	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * (q_pitch * q_roll * q_yaw))
 
 func _apply_tail_rotation(bone_idx: int, _rest_q: Quaternion, pitch_rad: float, yaw_rad: float) -> void:
 	if bone_idx < 0: return
 	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
 	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * (q_pitch * q_yaw))
 
 func _update_surface_slope(delta: float) -> void:
+	_slope_probe_timer -= delta
+	if _slope_probe_timer > 0.0:
+		var b_skip = clampf(delta * slope_smooth_speed, 0.0, 1.0)
+		_current_slope_pitch = lerp_angle(_current_slope_pitch, _target_slope_pitch, b_skip)
+		_current_slope_roll = lerp_angle(_current_slope_roll, _target_slope_roll, b_skip)
+		return
+	_slope_probe_timer = 0.15 + randf() * 0.04
 	var space_state = get_world_3d().direct_space_state
 	if not space_state: return
 
@@ -574,6 +586,8 @@ func _update_surface_slope(delta: float) -> void:
 	target_roll = clampf(target_roll, -deg_to_rad(max_slope_roll_deg), deg_to_rad(max_slope_roll_deg))
 
 	var blend = clampf(delta * slope_smooth_speed, 0.0, 1.0)
+	_target_slope_pitch = target_pitch
+	_target_slope_roll = target_roll
 	_current_slope_pitch = lerp_angle(_current_slope_pitch, target_pitch, blend)
 	_current_slope_roll = lerp_angle(_current_slope_roll, target_roll, blend)
 

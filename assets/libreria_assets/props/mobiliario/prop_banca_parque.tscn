@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/libreria_assets/props/mobiliario/materiales/mat_madera_parque.tres" id="1_wood"]
+[ext_resource type="Material" path="res://assets/libreria_assets/props/mobiliario/materiales/mat_hierro_forjado.tres" id="2_iron"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_seat_slat"]
+material = ExtResource("1_wood")
+size = Vector3(1.80, 0.04, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_back_slat"]
+material = ExtResource("1_wood")
+size = Vector3(1.80, 0.11, 0.035)
+
+[sub_resource type="BoxMesh" id="BoxMesh_leg_post"]
+material = ExtResource("2_iron")
+size = Vector3(0.055, 0.44, 0.055)
+
+[sub_resource type="BoxMesh" id="BoxMesh_seat_rail"]
+material = ExtResource("2_iron")
+size = Vector3(0.05, 0.05, 0.50)
+
+[sub_resource type="BoxMesh" id="BoxMesh_back_post"]
+material = ExtResource("2_iron")
+size = Vector3(0.05, 0.48, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_armrest"]
+material = ExtResource("2_iron")
+size = Vector3(0.055, 0.04, 0.50)
+
+[sub_resource type="BoxMesh" id="BoxMesh_stretcher"]
+material = ExtResource("2_iron")
+size = Vector3(1.68, 0.035, 0.035)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_seat_col"]
+size = Vector3(1.86, 0.48, 0.62)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_back_col"]
+size = Vector3(1.86, 0.44, 0.18)
+
+[node name="PropBancaParque" type="StaticBody3D" groups=["park_furniture"]]
+collision_layer = 1
+collision_mask = 3
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="SeatSlatFront" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.17)
+mesh = SubResource("BoxMesh_seat_slat")
+
+[node name="SeatSlatMid" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.02)
+mesh = SubResource("BoxMesh_seat_slat")
+
+[node name="SeatSlatBack" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, -0.13)
+mesh = SubResource("BoxMesh_seat_slat")
+
+[node name="BackSlatTop" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.9703, 0.2419, 0, -0.2419, 0.9703, 0, 0.79, -0.27)
+mesh = SubResource("BoxMesh_back_slat")
+
+[node name="BackSlatMid" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.9703, 0.2419, 0, -0.2419, 0.9703, 0, 0.65, -0.235)
+mesh = SubResource("BoxMesh_back_slat")
+
+[node name="BackSlatLow" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.9703, 0.2419, 0, -0.2419, 0.9703, 0, 0.52, -0.205)
+mesh = SubResource("BoxMesh_back_slat")
+
+[node name="LegFL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.22, 0.20)
+mesh = SubResource("BoxMesh_leg_post")
+
+[node name="LegFR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.22, 0.20)
+mesh = SubResource("BoxMesh_leg_post")
+
+[node name="LegFM" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0.20)
+mesh = SubResource("BoxMesh_leg_post")
+
+[node name="LegBL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.22, -0.19)
+mesh = SubResource("BoxMesh_leg_post")
+
+[node name="LegBR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.22, -0.19)
+mesh = SubResource("BoxMesh_leg_post")
+
+[node name="LegBM" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, -0.19)
+mesh = SubResource("BoxMesh_leg_post")
+
+[node name="RailL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.40, 0.0)
+mesh = SubResource("BoxMesh_seat_rail")
+
+[node name="RailR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0.40, 0.0)
+mesh = SubResource("BoxMesh_seat_rail")
+
+[node name="RailM" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.40, 0.0)
+mesh = SubResource("BoxMesh_seat_rail")
+
+[node name="BackPostL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.9703, 0.2419, 0, -0.2419, 0.9703, -0.82, 0.64, -0.25)
+mesh = SubResource("BoxMesh_back_post")
+
+[node name="BackPostR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.9703, 0.2419, 0, -0.2419, 0.9703, 0.82, 0.64, -0.25)
+mesh = SubResource("BoxMesh_back_post")
+
+[node name="BackPostM" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.9703, 0.2419, 0, -0.2419, 0.9703, 0, 0.64, -0.25)
+mesh = SubResource("BoxMesh_back_post")
+
+[node name="ArmL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, 0.61, 0.01)
+mesh = SubResource("BoxMesh_armrest")
+
+[node name="ArmR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 0.61, 0.01)
+mesh = SubResource("BoxMesh_armrest")
+
+[node name="ArmSupportL" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, 0.50, 0.20)
+mesh = SubResource("BoxMesh_leg_post")
+scale = Vector3(0.8, 0.45, 0.8)
+
+[node name="ArmSupportR" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 0.50, 0.20)
+mesh = SubResource("BoxMesh_leg_post")
+scale = Vector3(0.8, 0.45, 0.8)
+
+[node name="Stretcher" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0.0)
+mesh = SubResource("BoxMesh_stretcher")
+
+[node name="CollisionSeat" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.0)
+shape = SubResource("BoxShape3D_seat_col")
+
+[node name="CollisionBack" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, -0.23)
+shape = SubResource("BoxShape3D_back_col")

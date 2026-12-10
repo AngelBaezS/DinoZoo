@@ -17,30 +17,33 @@ extends Node
 
 @export_group("Culling de Dinosaurios")
 @export var dino_culling_enabled: bool = true
-@export var dino_cull_distance: float = 72.0
-@export var colossal_cull_distance: float = 108.0
-@export var shadow_cull_distance: float = 42.0
-@export var near_always_active_dist: float = 34.0
-@export var cull_hysteresis: float = 8.0
-@export var update_interval: float = 0.14
+@export var dino_cull_distance: float = 80.0
+@export var colossal_cull_distance: float = 135.0
+@export var shadow_cull_distance: float = 45.0
+@export var near_always_active_dist: float = 26.0
+@export var cull_hysteresis: float = 10.0
+@export var update_interval: float = 0.20
 
 @export_group("MultiMesh GPU Instancing (Chunks & LOD)")
 @export var multimesh_batching_enabled: bool = true
-@export var island_chunk_size: float = 360.0
-@export var island_lod0_chunk_size: float = 280.0
-@export var island_lod1_chunk_size: float = 420.0
-@export var habitat_chunk_size: float = 130.0
-@export var tree_lod_switch_distance: float = 155.0
+@export var island_chunk_size: float = 1200.0
+@export var island_lod0_chunk_size: float = 480.0
+@export var island_lod1_chunk_size: float = 2400.0
+@export var habitat_chunk_size: float = 900.0
+@export var tree_lod_switch_distance: float = 75.0
 @export var merge_habitat_static_meshes: bool = true
 
 @export_group("Sombras y Distancia de Detalles")
 @export var optimize_shadows_and_ranges: bool = true
-@export var small_prop_visibility_range: float = 75.0
+@export var small_prop_visibility_range: float = 85.0
 @export var habitat_prop_visibility_range: float = 135.0
-@export var habitat_tree_visibility_range: float = 180.0
-@export var island_forest_visibility_range: float = 660.0
+@export var habitat_tree_visibility_range: float = 170.0
+@export var island_forest_visibility_range: float = 340.0
 
 enum DinoState { UNSET, ACTIVE_SHADOWS, ACTIVE_NO_SHADOWS, CULLED }
+enum QualityTier { ULTRA_LOW = 0, OPTIMIZED = 1, HIGH = 2 }
+
+var current_quality_tier: int = QualityTier.OPTIMIZED
 
 var _dino_entries: Array[Dictionary] = []
 var _registered_dinos: Dictionary = {} # instance_id -> true
@@ -61,10 +64,10 @@ const COLOSSAL_KEYWORDS := ["titanosaurus", "mosasaurus", "trex", "t_rex", "espi
 const SHADOW_OFF_KEYWORDS := [
 	"water", "glass", "lawn", "road", "verge", "curb", "mud",
 	"fern", "giantfern", "horsetail", "cycad", "bush", "grating",
-	"railing", "deck_rail", "mullion", "fence_foundation", "helecho",
-	"foam", "waterfall", "plaza", "bench", "lantern", "rock_",
-	"cliff", "desert_rock", "boulder", "fallenlog", "trough",
-	"feeder", "lod_"
+	"deck_rail", "mullion", "fence_foundation", "helecho",
+	"foam", "waterfall", "plaza", "trough", "feeder", "lod_",
+	"flower", "cactus", "rock_", "bench_", "lantern_",
+	"zoo_walkways", "walkway", "promenade"
 ]
 
 const SMALL_PROP_KEYWORDS := [
@@ -96,8 +99,8 @@ func _initialize_optimizations() -> void:
 	if not scene_root:
 		return
 
-	var xr_iface := XRServer.find_interface("OpenXR")
-	var is_mobile_vr := OS.has_feature("android") or (xr_iface != null and xr_iface.is_initialized())
+	# Solo aplicar recortes móviles extremos en Android (Quest standalone), nunca en PCVR
+	var is_mobile_vr := OS.has_feature("android")
 	if is_mobile_vr:
 		dino_cull_distance = minf(dino_cull_distance, 64.0)
 		colossal_cull_distance = minf(colossal_cull_distance, 95.0)
@@ -110,6 +113,7 @@ func _initialize_optimizations() -> void:
 
 	if multimesh_batching_enabled:
 		_batch_static_meshes_to_multimesh(scene_root)
+		_batch_park_furniture_to_multimesh(scene_root)
 		if merge_habitat_static_meshes:
 			_merge_static_habitat_meshes(scene_root)
 
@@ -136,6 +140,64 @@ func register_dynamic_subtree(node: Node) -> void:
 	if dino_culling_enabled:
 		_register_all_dinos(node)
 		_evaluate_all_dinos(false)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var key_ev := event as InputEventKey
+		if key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_F2:
+			var next_tier := (current_quality_tier + 1) % 3
+			apply_quality_tier(next_tier)
+
+
+func apply_quality_tier(tier: int) -> void:
+	current_quality_tier = clampi(tier, 0, 2)
+	var vp := get_viewport()
+	var scene_root := get_parent()
+	var sun := scene_root.get_node_or_null("DirectionalLight3D") as DirectionalLight3D if scene_root else null
+	var grass_mgr := scene_root.get_node_or_null("DynamicParkGrass") as ParkGrassManager if scene_root else null
+
+	match current_quality_tier:
+		QualityTier.ULTRA_LOW:
+			dino_cull_distance = 62.0
+			colossal_cull_distance = 105.0
+			shadow_cull_distance = 32.0
+			near_always_active_dist = 20.0
+			if vp:
+				vp.scaling_3d_scale = 0.72
+			if sun:
+				sun.directional_shadow_max_distance = 70.0
+			print("[ParkPerformanceOptimizer] Perfil F2 -> ULTRA-LIGERO (FSR 0.72, sombras 70m, pasto 3D OFF)")
+		QualityTier.OPTIMIZED:
+			dino_cull_distance = 80.0
+			colossal_cull_distance = 135.0
+			shadow_cull_distance = 45.0
+			near_always_active_dist = 26.0
+			if vp:
+				vp.scaling_3d_scale = 0.85
+			if sun:
+				sun.directional_shadow_max_distance = 110.0
+			print("[ParkPerformanceOptimizer] Perfil F2 -> OPTIMIZADO (FSR 0.85, sombras 110m, pasto 3D ligero)")
+		QualityTier.HIGH:
+			dino_cull_distance = 105.0
+			colossal_cull_distance = 165.0
+			shadow_cull_distance = 65.0
+			near_always_active_dist = 34.0
+			if vp:
+				vp.scaling_3d_scale = 1.0
+			if sun:
+				sun.directional_shadow_max_distance = 150.0
+			print("[ParkPerformanceOptimizer] Perfil F2 -> ALTO (FSR 1.0, sombras 150m, pasto 3D extendido)")
+
+	if is_instance_valid(grass_mgr):
+		grass_mgr.apply_quality_tier(current_quality_tier)
+
+	for entry in _dino_entries:
+		var is_col: bool = bool(entry.get("is_colossal", false))
+		entry["max_dist"] = colossal_cull_distance if is_col else dino_cull_distance
+
+	if _initialized and dino_culling_enabled:
+		_evaluate_all_dinos(true)
+
 
 func _process(delta: float) -> void:
 	if not dino_culling_enabled or not _initialized:
@@ -244,6 +306,7 @@ func _register_single_dino(dino: CharacterBody3D) -> void:
 		"anim_players": anim_players,
 		"skeletons": skeletons,
 		"max_dist": max_dist,
+		"is_colossal": is_colossal,
 		"half_extent": maxf(2.0, max_dim * 0.5),
 		"height": maxf(2.0, local_aabb.size.y),
 		"orig_process": dino.is_processing() or ("fov_culling_enabled" in dino),
@@ -423,7 +486,7 @@ func _apply_shadow_and_range_optimizations(root_node: Node) -> void:
 
 	for m in root_node.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
-		if not mi.mesh or mi.get_meta("_is_lod_template", false) or _is_inside_dynamic_entity(mi, root_node):
+		if not mi.mesh or mi.get_meta("_is_lod_template", false) or _is_inside_dynamic_entity(mi, root_node) or _is_inside_park_furniture(mi, root_node):
 			continue
 
 		var ln := mi.name.to_lower()
@@ -437,6 +500,10 @@ func _apply_shadow_and_range_optimizations(root_node: Node) -> void:
 				if kw in ln:
 					disable_shadow = true
 					break
+		if not disable_shadow and in_island:
+			var wpos := mi.global_position
+			if absf(wpos.x) > 195.0 or absf(wpos.z) > 215.0:
+				disable_shadow = true
 		if not disable_shadow and not in_island:
 			var ab := mi.get_aabb()
 			if ab.size.y < 0.25 and not ("terrain" in ln or "pit_floor" in ln):
@@ -526,7 +593,7 @@ func _batch_static_meshes_to_multimesh(root_node: Node, island_only: bool = fals
 			continue
 		if mi.has_meta("_carved_by_habitat") and mi.get_meta("_carved_by_habitat"):
 			continue
-		if _is_inside_dynamic_entity(mi, root_node):
+		if _is_inside_dynamic_entity(mi, root_node) or _is_inside_park_furniture(mi, root_node):
 			continue
 		var m_lower := mi.name.to_lower()
 		if mi.name == "WaterSurface" or mi.name == "FoamRing" or "water" in m_lower:
@@ -545,8 +612,8 @@ func _batch_static_meshes_to_multimesh(root_node: Node, island_only: bool = fals
 
 		var lod_mesh: Mesh = _get_lod_mesh_for(mi) if is_island else null
 		var csz := island_lod0_chunk_size if lod_mesh != null else (island_chunk_size if is_island else habitat_chunk_size)
-		var cx := int(floor(pos.x / csz))
-		var cz := int(floor(pos.z / csz))
+		var cx := int(round(pos.x / csz))
+		var cz := int(round(pos.z / csz))
 
 		var ov_id := mi.material_override.get_rid().get_id() if mi.material_override else 0
 		var sig := "%d|%d,%d|%d|%d|%d|%d" % [
@@ -564,8 +631,8 @@ func _batch_static_meshes_to_multimesh(root_node: Node, island_only: bool = fals
 
 		# Registrar también en chunk amplio LOD1 para horizonte (> tree_lod_switch_distance)
 		if lod_mesh != null:
-			var lx := int(floor(pos.x / island_lod1_chunk_size))
-			var lz := int(floor(pos.z / island_lod1_chunk_size))
+			var lx := int(round(pos.x / island_lod1_chunk_size))
+			var lz := int(round(pos.z / island_lod1_chunk_size))
 			var lsig := "%d,%d|%d" % [lx, lz, lod_mesh.get_rid().get_id()]
 			if not lod1_groups.has(lsig):
 				lod1_groups[lsig] = {"mesh": lod_mesh, "list": []}
@@ -608,7 +675,7 @@ func _batch_static_meshes_to_multimesh(root_node: Node, island_only: bool = fals
 		multimesh_node_count += 1
 		batched_mesh_count += arr.size()
 
-	# Instanciar MultiMeshes LOD1 (siluetas 22-50 tris hasta 1400m sin sombras ni viento)
+	# Instanciar MultiMeshes LOD1 (siluetas 22-50 tris hasta 520m sin sombras ni viento)
 	for lsig in lod1_groups.keys():
 		var rec: Dictionary = lod1_groups[lsig]
 		var arr: Array = rec["list"]
@@ -628,10 +695,108 @@ func _batch_static_meshes_to_multimesh(root_node: Node, island_only: bool = fals
 		lod_mmi.position = centroid
 		lod_mmi.multimesh = lod_mm
 		lod_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lod_mmi.visibility_range_begin = maxf(10.0, tree_lod_switch_distance - 45.0)
+		lod_mmi.visibility_range_begin = maxf(10.0, tree_lod_switch_distance - 30.0)
 		lod_mmi.visibility_range_end = island_forest_visibility_range
 		lod_mmi.set_meta("_is_island_mm", true)
 		_mm_container.add_child(lod_mmi)
+		multimesh_node_count += 1
+
+
+## Agrupa todos los muebles de MobiliarioParque en 1 MultiMeshInstance3D por tipo
+## manteniendo intactos los StaticBody3D y CollisionShape3D originales.
+func _batch_park_furniture_to_multimesh(root_node: Node) -> void:
+	var mob := root_node.get_node_or_null("MobiliarioParque") as Node3D
+	if not is_instance_valid(mob):
+		return
+	if not _mm_container:
+		_mm_container = Node3D.new()
+		_mm_container.name = "OptimizedMultiMeshes"
+		var parent_root := get_parent() if get_parent() else root_node
+		parent_root.add_child(_mm_container)
+
+	var by_prefix := {} # String -> Array[StaticBody3D]
+	for child in mob.get_children():
+		var body := child as StaticBody3D
+		if body == null or not body.visible or bool(body.get_meta("_hidden_by_habitat", false)):
+			continue
+		for sub in body.find_children("*", "OmniLight3D", true, false):
+			var ol := sub as OmniLight3D
+			ol.shadow_enabled = false
+			ol.omni_range = minf(ol.omni_range, 9.5)
+			ol.distance_fade_enabled = true
+			ol.distance_fade_begin = 24.0
+			ol.distance_fade_length = 10.0
+
+		var prefix := body.name.get_slice("_", 0)
+		if not by_prefix.has(prefix):
+			by_prefix[prefix] = []
+		by_prefix[prefix].append(body)
+
+	for prefix in by_prefix.keys():
+		var bodies: Array = by_prefix[prefix]
+		if bodies.size() < 2:
+			continue
+		var template := bodies[0] as StaticBody3D
+		var template_inv := template.global_transform.affine_inverse()
+
+		var mat_buckets := {} # mat_rid -> { "mat": Material, "items": Array[Dictionary] }
+		for sub in template.find_children("*", "MeshInstance3D", true, false):
+			var mi := sub as MeshInstance3D
+			if not mi.visible or mi.mesh == null:
+				continue
+			var rel_xf := template_inv * mi.global_transform
+			for s in range(mi.mesh.get_surface_count()):
+				if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+					continue
+				var mat := mi.get_active_material(s)
+				var mid := mat.get_rid().get_id() if mat else 0
+				if not mat_buckets.has(mid):
+					mat_buckets[mid] = {"mat": mat, "items": []}
+				mat_buckets[mid]["items"].append({"mesh": mi.mesh, "surf": s, "xf": rel_xf})
+
+		if mat_buckets.is_empty():
+			continue
+
+		var combined_mesh := ArrayMesh.new()
+		for mid in mat_buckets.keys():
+			var bucket: Dictionary = mat_buckets[mid]
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			if bucket["mat"] != null:
+				st.set_material(bucket["mat"] as Material)
+			for it in bucket["items"]:
+				st.append_from(it["mesh"] as Mesh, int(it["surf"]), it["xf"] as Transform3D)
+			st.commit(combined_mesh)
+
+		if combined_mesh.get_surface_count() == 0:
+			continue
+
+		var sum_pos := Vector3.ZERO
+		for b in bodies:
+			sum_pos += (b as StaticBody3D).global_position
+		var centroid := sum_pos / float(bodies.size())
+		var inv_centroid := Transform3D(Basis.IDENTITY, -centroid)
+
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = combined_mesh
+		mm.instance_count = bodies.size()
+		for idx in range(bodies.size()):
+			var b := bodies[idx] as StaticBody3D
+			mm.set_instance_transform(idx, inv_centroid * b.global_transform)
+			for sub in b.find_children("*", "MeshInstance3D", true, false):
+				var mi := sub as MeshInstance3D
+				mi.visible = false
+				batched_mesh_count += 1
+
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "MM_Mobiliario_%s_x%d" % [prefix, bodies.size()]
+		mmi.position = centroid
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 135.0
+		var cast_on: bool = (prefix == "Banca" or prefix == "Lampara" or prefix == "Mesa")
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mm_container.add_child(mmi)
 		multimesh_node_count += 1
 
 
@@ -764,6 +929,16 @@ func _is_inside_dynamic_entity(node: Node, stop_node: Node) -> bool:
 	var p: Node = node
 	while p:
 		if p is CharacterBody3D or p is Skeleton3D or p is RigidBody3D or p.is_in_group("dino_food"):
+			return true
+		if p == stop_node:
+			break
+		p = p.get_parent()
+	return false
+
+func _is_inside_park_furniture(node: Node, stop_node: Node) -> bool:
+	var p: Node = node
+	while p:
+		if p.is_in_group("park_furniture") or p is ParkGrassManager or p.name == "DynamicParkGrass":
 			return true
 		if p == stop_node:
 			break

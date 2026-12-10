@@ -19,6 +19,42 @@ script = ExtResource("1_ctrl")
 
 [node name="Enclosure" parent="." instance=ExtResource("2_enclosure")]
 
+
+[node name="Curb_Inner" parent="Enclosure" index="0"]
+visible = false
+
+[node name="Curb_Outer" parent="Enclosure" index="1"]
+visible = false
+
+[node name="Diorama_Base_Sides" parent="Enclosure" index="2"]
+visible = false
+
+[node name="Lawn_Outer" parent="Enclosure" index="6"]
+visible = false
+
+[node name="Outer_Bush_1" parent="Enclosure" index="8"]
+visible = false
+
+[node name="Outer_Bush_2" parent="Enclosure" index="9"]
+visible = false
+
+[node name="Outer_Bush_3" parent="Enclosure" index="10"]
+visible = false
+
+[node name="Outer_Bush_4" parent="Enclosure" index="11"]
+visible = false
+
+[node name="Outer_Bush_5" parent="Enclosure" index="12"]
+visible = false
+
+[node name="Outer_Bush_6" parent="Enclosure" index="13"]
+visible = false
+
+[node name="Road" parent="Enclosure" index="14"]
+visible = false
+
+[node name="Verge_Inner" parent="Enclosure" index="16"]
+visible = false
 [node name="DinoAquilops" parent="." instance=ExtResource("3_dino")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 
@@ -57,3 +93,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.6)
 species_id = "aquilops"
 plaque_texture = ExtResource("91_plaque")
 accent_color = Color(0.165, 0.482, 0.31, 1)
+
+[editable path="Enclosure"]

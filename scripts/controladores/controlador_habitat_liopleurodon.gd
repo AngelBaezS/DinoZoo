@@ -14,6 +14,7 @@ const PRESET_OVERVIEW_TARGET = Vector3(0.0, -4.0, 0.0)
 func _ready() -> void:
 	var enclosure := _get_enclosure_node()
 	SunkenMarineEnclosure.prepare_sunken_enclosure(enclosure, INNER_RAILING_LIMIT)
+	_setup_aquatic_visuals()
 
 	if Engine.is_editor_hint():
 		set_process(false)
@@ -22,7 +23,6 @@ func _ready() -> void:
 		return
 
 	SunkenMarineEnclosure.setup_sunken_collisions(enclosure)
-	_setup_aquatic_visuals()
 
 	if not camera or get_parent() != get_tree().root:
 		set_process(false)
@@ -41,12 +41,14 @@ func _get_enclosure_node() -> Node:
 	return enclosure
 
 func _setup_aquatic_visuals() -> void:
-	# Preservar el shader caricaturesco animado de WaterSurface (WaterManager) con paleta azul costero vibrante
+	# Stylized Water Shader (EA_CoolWater) con paleta azul costero vibrante
 	if water_surface:
 		water_surface.apply_palette(
 			Color(0.20, 0.84, 0.94),
 			Color(0.10, 0.54, 0.86),
 			Color(0.05, 0.28, 0.58),
 			Color(0.76, 0.97, 1.0),
-			0.90
+			0.90,
+			7.5,
+			1
 		)

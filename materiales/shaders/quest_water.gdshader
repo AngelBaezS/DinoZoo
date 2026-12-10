@@ -194,15 +194,19 @@ void fragment() {
 	float line_b = 1.0 - smoothstep(0.08, 0.22, web_b);
 	float caustics = clamp(line_a * 0.82 + line_b * 0.24, 0.0, 1.0);
 
-	// 3. Bandas de color cel-shaded según profundidad real del agua
+	// 3. Bandas de color según profundidad (continuas/realistas en Forward+, cel-shaded en Compatibility)
 	float depth_t = clamp(water_depth / depth_fade_distance, 0.0, 1.0);
-	// Transiciones estilizadas por escalones suaves
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	float band_mid = smoothstep(0.15, 0.28, depth_t);
 	float band_deep = smoothstep(0.52, 0.72, depth_t);
+#else
+	float band_mid = smoothstep(0.05, 0.42, depth_t);
+	float band_deep = smoothstep(0.28, 0.88, depth_t);
+#endif
 	vec3 base_col = mix(shallow_color, mid_color, band_mid);
 	base_col = mix(base_col, deep_color, band_deep);
 
-	// Relieve toon sobre las crestas de ola + espuma sutil en picos más altos
+	// Relieve sobre las crestas de ola + espuma sutil en picos más altos
 	float wave_crest = smoothstep(0.04, 0.16, v_wave_height);
 	float crest_foam = smoothstep(0.145, 0.21, v_wave_height) * line_a * 0.65;
 	base_col = mix(base_col, shallow_color * 1.08, wave_crest * 0.36);
@@ -210,11 +214,11 @@ void fragment() {
 	// Mezclar red cáustica luminosa
 	vec3 col = mix(base_col, caustic_color, caustics * caustic_intensity * (1.0 - band_deep * 0.20));
 
-	// 4. Espuma caricaturesca animada en orillas, rocas, escaleras y dinosaurios emergiendo
+	// 4. Espuma animada en orillas, rocas, escaleras y dinosaurios emergiendo
 	float foam_wobble = (web_a - 0.5) * 0.62 + sin(v_world_pos.x * 0.75 + v_world_pos.z * 0.65 + TIME * 2.4) * 0.18;
 	float edge_foam = 1.0 - smoothstep(edge_foam_width * 0.58, edge_foam_width, water_depth + foam_wobble);
 
-	// Segunda onda concéntrica estilizada pulsando suavemente desde las orillas/rocas
+	// Segunda onda concéntrica suavizada desde las orillas/rocas
 	float ripple_zone = (1.0 - smoothstep(edge_foam_width * 0.65, shore_ripple_width, water_depth)) * smoothstep(0.22, 0.58, water_depth);
 	float ripple_ring = smoothstep(0.55, 0.76, sin(water_depth * 4.2 - TIME * 2.5 + foam_wobble * 2.8));
 	float shore_ripple = ripple_zone * ripple_ring * 0.78;
@@ -224,7 +228,7 @@ void fragment() {
 
 	float total_foam = clamp(max(max(max(edge_foam, shore_ripple), impact_foam), crest_foam), 0.0, 1.0);
 
-	// 5. Destellos solares toon y brillo Fresnel estilizado
+	// 5. Destellos solares y reflejo Fresnel realista del cielo
 	vec3 view_world = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 sun_dir = normalize(sun_direction);
 	vec3 half_vec = normalize(sun_dir + view_world);
@@ -232,15 +236,24 @@ void fragment() {
 	// Perturbar ligeramente la normal con el patrón líquido para destellos chispeantes
 	vec3 spark_n = normalize(w_norm + vec3((web_a - 0.5) * 0.42, 0.0, (web_b - 0.5) * 0.42));
 	float ndh = max(dot(spark_n, half_vec), 0.0);
-	float toon_spec = smoothstep(0.955, 0.980, ndh);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	float sun_spec = smoothstep(0.955, 0.980, ndh) * 0.85;
+#else
+	float sun_spec = clamp(pow(ndh, 96.0) * 0.72 + smoothstep(0.960, 0.990, ndh) * 0.48, 0.0, 1.0);
+#endif
 	float fresnel = pow(1.0 - clamp(dot(w_norm, view_world), 0.0, 1.0), 3.0);
 
 	if (FRONT_FACING) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 		col = mix(col, shallow_color * 1.18, fresnel * 0.36);
-		col = mix(col, foam_color, clamp(total_foam + toon_spec * 0.85, 0.0, 1.0));
+#else
+		vec3 sky_reflect = vec3(0.70, 0.88, 0.98);
+		col = mix(col, sky_reflect, fresnel * 0.48);
+#endif
+		col = mix(col, foam_color, clamp(total_foam + sun_spec, 0.0, 1.0));
 		ALBEDO = col;
 		float base_alpha = mix(shallow_transparency, water_transparency, band_mid);
-		ALPHA = clamp(mix(base_alpha, 0.95, max(total_foam, toon_spec * 0.70)) + fresnel * 0.12, 0.0, 0.97);
+		ALPHA = clamp(mix(base_alpha, 0.95, max(total_foam, sun_spec * 0.70)) + fresnel * 0.14, 0.0, 0.97);
 	} else {
 		// Vista desde debajo de la superficie (a través del gran ventanal del acuario):
 		// Techo líquido turquesa luminoso con cáusticas danzantes y alta claridad

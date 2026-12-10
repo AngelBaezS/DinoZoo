@@ -169,6 +169,8 @@ func _find_animation_player() -> void:
 		_anim_player = visual_model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim_player:
 		_anim_player.callback_mode_process = AnimationPlayer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+		if _anim_player.has_signal("mixer_applied") and not _anim_player.mixer_applied.is_connected(_apply_procedural_overlay):
+			_anim_player.mixer_applied.connect(_apply_procedural_overlay)
 
 func _find_skeleton() -> void:
 	_skeleton = find_child("Skeleton3D", true, false) as Skeleton3D
@@ -597,7 +599,7 @@ func _handle_autonomous_animation_clips() -> void:
 			var synced := clampf(lerpf(0.85, 1.35, (real_speed - swim_speed) / maxf(sprint_speed - swim_speed, 0.1)), 0.85, 1.45)
 			_play_anim("Mosa_Nadar", 0.25, synced)
 		State.EAT_BITE:
-			_play_anim("Mosa_Comer", 0.15, 1.0)
+			_play_anim("Mosa_Comer", 0.25, 1.0)
 		State.CURIOUS_VISITOR:
 			var synced := clampf(lerpf(0.50, 0.85, real_speed / maxf(swim_speed, 0.1)), 0.45, 0.90)
 			_play_anim("Mosa_Nadar", 0.4, synced)
@@ -654,74 +656,85 @@ func _process(delta: float) -> void:
 		visual_model.rotation.x = move_toward(visual_model.rotation.x, target_body_pitch, delta * 2.5)
 		visual_model.rotation.z = move_toward(visual_model.rotation.z, target_body_roll, delta * 2.5)
 
-	if not _skeleton:
+	var jaw_mode: int = DinoJawController.Mode.EAT if current_state == State.EAT_BITE else DinoJawController.Mode.CLOSED
+	_jaw_ctrl.update(delta, jaw_mode, _anim_player)
+
+
+func _apply_procedural_overlay() -> void:
+	if not _skeleton or not is_in_view:
 		return
 
-	# 10. Capa Procedural Biomecánica sobre los Huesos
-	# A) Flexión Lateral (Yaw) y Cabeceo (Pitch) en Cabeza, Cuello, Pecho y Columna
-	var yaw_head: float = _turn_factor * deg_to_rad(head_yaw_max)
-	var yaw_neck: float = _turn_factor * deg_to_rad(neck_yaw_max)
-	var yaw_chest: float = _turn_factor * deg_to_rad(chest_yaw_max)
-	var yaw_spine: float = _turn_factor * deg_to_rad(spine_yaw_max)
+	_jaw_ctrl.apply()
 
+	var is_jump := (_anim_player != null and "Salto" in _anim_player.current_animation)
+	var is_action := is_jump or (current_state in [State.EAT_BITE, State.ALERT_SMELL])
+	var head_w := 0.08 if is_action else 0.45
+	var body_w := 0.0 if is_action else 0.30
+	var tail_w := 0.0 if is_action else 0.28
+	var flipper_w := 0.0 if is_action else 0.32
+
+	# 10. Capa Procedural Aditiva sobre poses de Blender
+	var yaw_head: float = _turn_factor * deg_to_rad(head_yaw_max) * head_w
+	var yaw_neck: float = _turn_factor * deg_to_rad(neck_yaw_max) * head_w
 	var up_mult: float = ascend_pitch_ratio if _pitch_factor > 0.0 else 1.0
-	var pitch_head: float = -_pitch_factor * deg_to_rad(head_pitch_max * up_mult)
-	var pitch_neck: float = -_pitch_factor * deg_to_rad(neck_pitch_max * up_mult)
-	var pitch_chest: float = -_pitch_factor * deg_to_rad(chest_pitch_max * up_mult)
-	var pitch_spine: float = -_pitch_factor * deg_to_rad(spine_pitch_max * up_mult)
+	var pitch_head: float = -_pitch_factor * deg_to_rad(head_pitch_max * up_mult) * head_w
+	var pitch_neck: float = -_pitch_factor * deg_to_rad(neck_pitch_max * up_mult) * head_w
 
 	_apply_bone_rotation(_bone_head, _head_rest_q, pitch_head, yaw_head)
 	_apply_bone_rotation(_bone_neck, _neck_rest_q, pitch_neck, yaw_neck)
-	_apply_bone_rotation(_bone_chest, _chest_rest_q, pitch_chest, yaw_chest)
-	_apply_bone_rotation(_bone_spine, _spine_rest_q, pitch_spine, yaw_spine)
 
-	# B) Onda Caudal Continua y Arrastre Inercial en los 4 Segmentos de la Cola
-	var is_idle_mode: bool = (_anim_player and "Idle" in _anim_player.current_animation) or current_state == State.IDLE_OBSERVE
-	var wave_mult: float = 1.0 if is_idle_mode else 0.35 # En nado rápido el clip base ya bate la cola, aquí añadimos inercia
-	var wave_speed: float = idle_tail_wave_speed if is_idle_mode else 2.8
+	if body_w > 0.01:
+		var yaw_chest: float = _turn_factor * deg_to_rad(chest_yaw_max) * body_w
+		var yaw_spine: float = _turn_factor * deg_to_rad(spine_yaw_max) * body_w
+		var pitch_chest: float = -_pitch_factor * deg_to_rad(chest_pitch_max * up_mult) * body_w
+		var pitch_spine: float = -_pitch_factor * deg_to_rad(spine_pitch_max * up_mult) * body_w
+		_apply_bone_rotation(_bone_chest, _chest_rest_q, pitch_chest, yaw_chest)
+		_apply_bone_rotation(_bone_spine, _spine_rest_q, pitch_spine, yaw_spine)
 
-	var wave_1: float = sin(_time_accum * wave_speed) * deg_to_rad(idle_tail_wave_deg * wave_mult)
-	var wave_2: float = sin(_time_accum * wave_speed - 0.7) * deg_to_rad(idle_tail_wave_deg * 1.35 * wave_mult)
-	var wave_3: float = sin(_time_accum * wave_speed - 1.4) * deg_to_rad(idle_tail_wave_deg * 1.7 * wave_mult)
-	var wave_4: float = sin(_time_accum * wave_speed - 2.1) * deg_to_rad(idle_tail_wave_deg * 2.1 * wave_mult)
+	if tail_w > 0.01:
+		var is_idle_mode: bool = (_anim_player and "Idle" in _anim_player.current_animation) or current_state == State.IDLE_OBSERVE
+		var wave_mult: float = (0.95 if is_idle_mode else 0.35) * tail_w
+		var wave_speed: float = idle_tail_wave_speed if is_idle_mode else 2.8
 
-	# Arrastre inercial (Turn Drag): cuando gira a la izquierda (+_turn_factor), la cola se flexiona a la derecha (-yaw)
-	var turn_drag_1: float = -_turn_factor * deg_to_rad(5.5)
-	var turn_drag_2: float = -_turn_factor * deg_to_rad(8.5)
-	var turn_drag_3: float = -_turn_factor * deg_to_rad(11.5)
-	var turn_drag_4: float = -_turn_factor * deg_to_rad(14.0)
+		var wave_1: float = sin(_time_accum * wave_speed) * deg_to_rad(idle_tail_wave_deg * wave_mult)
+		var wave_2: float = sin(_time_accum * wave_speed - 0.7) * deg_to_rad(idle_tail_wave_deg * 1.3 * wave_mult)
+		var wave_3: float = sin(_time_accum * wave_speed - 1.4) * deg_to_rad(idle_tail_wave_deg * 1.6 * wave_mult)
+		var wave_4: float = sin(_time_accum * wave_speed - 2.1) * deg_to_rad(idle_tail_wave_deg * 1.9 * wave_mult)
 
-	_apply_tail_rotation(_bone_tail_1, _tail_1_rest_q, wave_1 + turn_drag_1)
-	_apply_tail_rotation(_bone_tail_2, _tail_2_rest_q, wave_2 + turn_drag_2)
-	_apply_tail_rotation(_bone_tail_3, _tail_3_rest_q, wave_3 + turn_drag_3)
-	_apply_tail_rotation(_bone_tail_4, _tail_4_rest_q, wave_4 + turn_drag_4)
+		var turn_drag_1: float = -_turn_factor * deg_to_rad(5.0) * tail_w
+		var turn_drag_2: float = -_turn_factor * deg_to_rad(7.5) * tail_w
+		var turn_drag_3: float = -_turn_factor * deg_to_rad(10.0) * tail_w
+		var turn_drag_4: float = -_turn_factor * deg_to_rad(12.5) * tail_w
 
-	# C) Timoneo Hidrodinámico de Aletas Pectorales (Roll & Dive Trim)
-	if _bone_flipper_front_l >= 0 and _bone_flipper_front_r >= 0:
-		var flipper_bank = _turn_factor * deg_to_rad(12.0)
-		var flipper_pitch = -_pitch_factor * deg_to_rad(8.0)
+		_apply_tail_rotation(_bone_tail_1, _tail_1_rest_q, wave_1 + turn_drag_1)
+		_apply_tail_rotation(_bone_tail_2, _tail_2_rest_q, wave_2 + turn_drag_2)
+		_apply_tail_rotation(_bone_tail_3, _tail_3_rest_q, wave_3 + turn_drag_3)
+		_apply_tail_rotation(_bone_tail_4, _tail_4_rest_q, wave_4 + turn_drag_4)
+
+	if flipper_w > 0.01 and _bone_flipper_front_l >= 0 and _bone_flipper_front_r >= 0:
+		var flipper_bank = _turn_factor * deg_to_rad(12.0) * flipper_w
+		var flipper_pitch = -_pitch_factor * deg_to_rad(8.0) * flipper_w
 		var q_fl = Quaternion(Vector3.FORWARD, flipper_bank) * Quaternion(Vector3.RIGHT, flipper_pitch)
 		var q_fr = Quaternion(Vector3.FORWARD, flipper_bank) * Quaternion(Vector3.RIGHT, flipper_pitch)
-		_skeleton.set_bone_pose_rotation(_bone_flipper_front_l, _flipper_front_l_rest_q * q_fl)
-		_skeleton.set_bone_pose_rotation(_bone_flipper_front_r, _flipper_front_r_rest_q * q_fr)
+		_skeleton.set_bone_pose_rotation(_bone_flipper_front_l, _skeleton.get_bone_pose_rotation(_bone_flipper_front_l) * q_fl)
+		_skeleton.set_bone_pose_rotation(_bone_flipper_front_r, _skeleton.get_bone_pose_rotation(_bone_flipper_front_r) * q_fr)
 
-	# D) Mecánica Procedural de la Mandíbula (Cerrada en nado/reposo; abre al morder, saltar o de vez en cuando)
-	var jaw_mode: int = DinoJawController.Mode.EAT if current_state == State.EAT_BITE else DinoJawController.Mode.CLOSED
-	_jaw_ctrl.update(delta, jaw_mode, _anim_player)
-	_jaw_ctrl.apply()
-
-func _apply_bone_rotation(bone_idx: int, rest_q: Quaternion, pitch_rad: float, yaw_rad: float) -> void:
+func _apply_bone_rotation(bone_idx: int, _rest_q: Quaternion, pitch_rad: float, yaw_rad: float) -> void:
 	if bone_idx < 0:
 		return
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	_skeleton.set_bone_pose_rotation(bone_idx, rest_q * (q_pitch * q_yaw))
+	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * (q_pitch * q_yaw))
 
-func _apply_tail_rotation(bone_idx: int, rest_q: Quaternion, yaw_rad: float) -> void:
+func _apply_tail_rotation(bone_idx: int, _rest_q: Quaternion, yaw_rad: float) -> void:
 	if bone_idx < 0:
 		return
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	_skeleton.set_bone_pose_rotation(bone_idx, rest_q * q_yaw)
+	var cur_q = _skeleton.get_bone_pose_rotation(bone_idx)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	_skeleton.set_bone_pose_rotation(bone_idx, cur_q * q_yaw)
 
 func get_brain_state_name() -> String:
 	match current_state:

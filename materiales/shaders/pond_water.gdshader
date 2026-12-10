@@ -84,9 +84,15 @@ void fragment() {
 
 	float caustics = clamp((1.0 - smoothstep(0.045, 0.125, web_a)) * 0.80 + (1.0 - smoothstep(0.08, 0.22, web_b)) * 0.24, 0.0, 1.0);
 
-	float depth_band = smoothstep(0.45, 1.8, water_depth);
+	float depth_band = smoothstep(0.25, 2.2, water_depth);
 	vec3 base_col = mix(shallow_color, deep_color, depth_band);
 	vec3 col = mix(base_col, caustic_color, caustics * 0.48);
+
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	vec3 view_dir = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float fresnel = pow(1.0 - clamp(abs(view_dir.y), 0.0, 1.0), 3.0);
+	col = mix(col, vec3(0.72, 0.89, 0.98), fresnel * 0.38);
+#endif
 
 	float wobble = (web_a - 0.5) * 0.25;
 	float edge_foam = 1.0 - smoothstep(0.18, 0.48, water_depth + wobble);

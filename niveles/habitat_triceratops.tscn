@@ -13,6 +13,54 @@ script = ExtResource("1_test_ctrl")
 
 [node name="Enclosure" parent="." unique_id=731888457 instance=ExtResource("3_enclosure")]
 
+
+[node name="Curb_Inner" parent="Enclosure" index="21"]
+visible = false
+
+[node name="Curb_Outer" parent="Enclosure" index="22"]
+visible = false
+
+[node name="Diorama_Base_Sides" parent="Enclosure" index="44"]
+visible = false
+
+[node name="Lawn_Outer" parent="Enclosure" index="60"]
+visible = false
+
+[node name="Outer_Bush_1" parent="Enclosure" index="61"]
+visible = false
+
+[node name="Outer_Bush_2" parent="Enclosure" index="62"]
+visible = false
+
+[node name="Outer_Bush_3" parent="Enclosure" index="63"]
+visible = false
+
+[node name="Outer_Bush_4" parent="Enclosure" index="64"]
+visible = false
+
+[node name="Outer_Bush_5" parent="Enclosure" index="65"]
+visible = false
+
+[node name="Outer_Bush_6" parent="Enclosure" index="66"]
+visible = false
+
+[node name="Outer_Bush_7" parent="Enclosure" index="67"]
+visible = false
+
+[node name="Outer_Bush_8" parent="Enclosure" index="68"]
+visible = false
+
+[node name="Outer_Bush_9" parent="Enclosure" index="69"]
+visible = false
+
+[node name="Outer_Bush_10" parent="Enclosure" index="70"]
+visible = false
+
+[node name="Road" parent="Enclosure" index="71"]
+visible = false
+
+[node name="Verge_Inner" parent="Enclosure" index="76"]
+visible = false
 [node name="DinoTriceratops" parent="." unique_id=173043277 instance=ExtResource("2_tri_dino")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, -2.5)
 
@@ -30,3 +78,5 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -23.2, 0, -3)
 species_id = "triceratops"
 plaque_texture = ExtResource("91_plaque")
 accent_color = Color(0.165, 0.482, 0.31, 1)
+
+[editable path="Enclosure"]

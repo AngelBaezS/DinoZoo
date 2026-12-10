@@ -16,7 +16,7 @@ extends CharacterBody3D
 @export_group("Cinemática y Velocidades")
 @export var walk_anim_speed: float = 1.45
 @export var fly_anim_speed: float = 1.15
-@export var stride_speed_ratio: float = 0.21
+@export var stride_speed_ratio: float = 0.29
 @export var flight_speed: float = 5.2
 @export var turn_speed: float = 1.10
 @export var gravity: float = 9.8
@@ -91,6 +91,9 @@ var _turn_factor: float = 0.0
 var _pitch_factor: float = 0.0
 var _current_slope_pitch: float = 0.0
 var _current_slope_roll: float = 0.0
+var _slope_probe_timer: float = 0.0
+var _target_slope_pitch: float = 0.0
+var _target_slope_roll: float = 0.0
 
 var _terrain_collision_cooldown: float = 0.0
 var _obstacle_detour_waypoint: Vector3 = Vector3.ZERO
@@ -508,8 +511,9 @@ func _apply_procedural_overlay() -> void:
 	_jaw_ctrl.apply()
 	var is_flying := (current_state == State.TAKE_OFF or current_state == State.SOARING_FLIGHT or current_state == State.LANDING)
 	var is_action := (current_state in [State.EAT_PECK, State.ALERT_SCAN])
-	var head_w := 0.15 if is_action else (0.35 if is_flying else 0.50)
-	var body_w := 0.0 if is_action else (0.45 if is_flying else 0.40)
+	var head_w := 0.08 if is_action else (0.30 if is_flying else 0.45)
+	# Solo inclinar Chest/Spine en vuelo; en tierra camina como cuadrupedo sin despegar munecas
+	var body_w := 0.35 if (is_flying and not is_action) else 0.0
 
 	var yaw_rad = _turn_factor * deg_to_rad(head_yaw_max) * head_w
 	var slope_comp = (-_current_slope_pitch * 0.5 if not is_flying else -_pitch_factor * 0.3) * head_w
@@ -521,19 +525,25 @@ func _apply_procedural_overlay() -> void:
 	if body_w > 0.01:
 		var bank_roll = -_turn_factor * deg_to_rad(bank_roll_max if is_flying else 4.0) * body_w
 		_apply_bone_rotation(_bone_chest, _chest_rest_q, 0.0, _turn_factor * deg_to_rad(chest_yaw_max) * body_w, bank_roll)
-		_apply_bone_rotation(_bone_spine, _spine_rest_q, 0.0, _turn_factor * deg_to_rad(spine_yaw_max) * body_w, bank_roll * 0.5, false)
-	elif _bone_spine >= 0:
-		_skeleton.set_bone_pose_rotation(_bone_spine, _spine_rest_q)
+		_apply_bone_rotation(_bone_spine, _spine_rest_q, 0.0, _turn_factor * deg_to_rad(spine_yaw_max) * body_w, bank_roll * 0.5, true)
 
 func _apply_bone_rotation(bone_idx: int, rest_q: Quaternion, pitch_rad: float, yaw_rad: float, roll_rad: float = 0.0, additive: bool = true) -> void:
 	if bone_idx < 0: return
 	var base_q = _skeleton.get_bone_pose_rotation(bone_idx) if additive else rest_q
-	var q_pitch = Quaternion(Vector3.RIGHT, pitch_rad)
-	var q_yaw = Quaternion(Vector3.FORWARD, yaw_rad)
-	var q_roll = Quaternion(Vector3.UP, roll_rad)
+	var inv_b := (global_transform.basis.inverse() * _skeleton.global_transform.basis * _skeleton.get_bone_global_rest(bone_idx).basis).orthonormalized().transposed()
+	var q_pitch = Quaternion((inv_b * Vector3.RIGHT).normalized(), pitch_rad)
+	var q_yaw = Quaternion((inv_b * Vector3.UP).normalized(), yaw_rad)
+	var q_roll = Quaternion((inv_b * Vector3.FORWARD).normalized(), roll_rad)
 	_skeleton.set_bone_pose_rotation(bone_idx, base_q * (q_pitch * q_roll * q_yaw))
 
 func _update_surface_slope(delta: float) -> void:
+	_slope_probe_timer -= delta
+	if _slope_probe_timer > 0.0:
+		var b_skip = clampf(delta * slope_smooth_speed, 0.0, 1.0)
+		_current_slope_pitch = lerp_angle(_current_slope_pitch, _target_slope_pitch, b_skip)
+		_current_slope_roll = lerp_angle(_current_slope_roll, _target_slope_roll, b_skip)
+		return
+	_slope_probe_timer = 0.15 + randf() * 0.04
 	var space_state = get_world_3d().direct_space_state
 	if not space_state: return
 
@@ -574,6 +584,8 @@ func _update_surface_slope(delta: float) -> void:
 	target_roll = clampf(target_roll, -deg_to_rad(max_slope_roll_deg), deg_to_rad(max_slope_roll_deg))
 
 	var blend = clampf(delta * slope_smooth_speed, 0.0, 1.0)
+	_target_slope_pitch = target_pitch
+	_target_slope_roll = target_roll
 	_current_slope_pitch = lerp_angle(_current_slope_pitch, target_pitch, blend)
 	_current_slope_roll = lerp_angle(_current_slope_roll, target_roll, blend)
 

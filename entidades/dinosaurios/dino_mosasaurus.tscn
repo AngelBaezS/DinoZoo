@@ -1,59 +1,21 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://d2emdniwm0o24"]
 
-[ext_resource type="Script" path="res://scripts/dinosaurios/dino_swimmer.gd" id="1_dino_swimmer"]
-[ext_resource type="PackedScene" path="res://assets/modelos/Mosasaurus.glb" id="2_mosa_model"]
-[ext_resource type="Shader" path="res://materiales/shaders/dino_foam_ring.gdshader" id="3_foam_shader"]
-[ext_resource type="Script" path="res://scripts/agua/foam_ring_controller.gd" id="4_foam_ctrl"]
+[ext_resource type="Script" uid="uid://cplymr5lu2540" path="res://scripts/dinosaurios/dino_swimmer.gd" id="1_dino_swimmer"]
+[ext_resource type="PackedScene" uid="uid://ctpahms2lr0o7" path="res://assets/modelos/Mosasaurus.glb" id="2_mosa_model"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_dino"]
 radius = 1.5
 height = 9.5
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_foam"]
-noise_type = 2
-frequency = 0.05
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_foam"]
-width = 256
-height = 256
-seamless = true
-noise = SubResource("FastNoiseLite_foam")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_foam"]
-render_priority = 0
-shader = ExtResource("3_foam_shader")
-shader_parameter/foam_color = Color(0.92, 0.97, 1, 1)
-shader_parameter/water_base_y = 0.0
-shader_parameter/wave_a = Vector4(1, 0.2, 0.25, 4)
-shader_parameter/wave_b = Vector4(0.3, 0.8, 0.18, 2.5)
-shader_parameter/ring_shape_scale = Vector2(2, 0.75)
-shader_parameter/ring_offset = Vector2(0, 0)
-shader_parameter/inner_radius = 0.1
-shader_parameter/outer_radius = 0.44
-shader_parameter/foam_intensity = 1.0
-shader_parameter/noise_tex = SubResource("NoiseTexture2D_foam")
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_foam"]
-size = Vector2(12, 22)
-subdivide_width = 32
-subdivide_depth = 48
-
-[node name="DinoMosasaurus" type="CharacterBody3D"]
+[node name="DinoMosasaurus" type="CharacterBody3D" unique_id=1819563662]
 script = ExtResource("1_dino_swimmer")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=425289051]
 transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0, 0)
 shape = SubResource("CapsuleShape3D_dino")
 
-[node name="VisualModel" type="Node3D" parent="."]
+[node name="VisualModel" type="Node3D" parent="." unique_id=2056259642]
 transform = Transform3D(-6.5, 0, -5.68241e-07, 0, 6.5, 0, 5.68241e-07, 0, -6.5, 0, 0, 0)
 
-[node name="Mosasaurus" parent="VisualModel" instance=ExtResource("2_mosa_model")]
-
-[node name="FoamRing" type="MeshInstance3D" parent="."]
-visible = false
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-material_override = SubResource("ShaderMaterial_foam")
-cast_shadow = 0
-mesh = SubResource("PlaneMesh_foam")
-script = ExtResource("4_foam_ctrl")
+[node name="Mosasaurus" parent="VisualModel" unique_id=549503788 instance=ExtResource("2_mosa_model")]
+transform = Transform3D(0.9999998, 0, -2.1316282e-14, 0, 0.9999998, 0, 2.1316282e-14, 0, 0.9999998, 0, -0.3448993, 0)
